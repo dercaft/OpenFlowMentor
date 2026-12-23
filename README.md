@@ -1,6 +1,6 @@
 # FlowMentor V4
 
-FlowMentor V4 开源源码包，采用 **PolyForm Noncommercial License 1.0.0**（非商用许可，详见 [LICENSE](LICENSE)）。允许个人学习、研究与非商业用途的使用、修改与再分发，**禁止未经授权的商业使用**。压缩包不包含生产密钥、用户数据库、生产服务器配置或 Git 历史。
+FlowMentor V4 源码包，采用 **MIT + NO CLAUDE License (MITNC-1.0)**（详见 [LICENSE](LICENSE)）。除协议中排除的特定主体外，允许自由使用、修改、再分发与商用。压缩包不包含生产密钥、用户数据库、生产服务器配置或 Git 历史。
 
 ## 功能范围
 
@@ -85,12 +85,12 @@ npm run test:ui
 - `build.py` 将 TypeScript、CSS 和 React 运行时构建到 `index.html`。
 - `package-lock.json` 锁定 npm 依赖。
 - `verify-model.cjs`、`verify-server.py` 和 `verify-ui.cjs` 提供回归测试。
-- `LICENSE`：非商用开源许可（PolyForm Noncommercial 1.0.0）。
+- `LICENSE`：MIT + NO CLAUDE License (MITNC-1.0)。
 - `docs/`：设计说明（`DESIGN.md`）、模块契约（`MODULE-CONTRACTS.md`）、会话解析规范（`SESSION-PARSE.md`）与第三方许可声明（`THIRD_PARTY_NOTICES.md`）。
 
 ## 已知限制
 
 - 没有深层 Git 历史，因此本包无法证明其他分支或仓库历史中没有敏感内容。
-- 本项目采用非商用许可（PolyForm Noncommercial 1.0.0），如需商业授权请另行联系项目负责人。
+- 本项目采用 MIT + NO CLAUDE License (MITNC-1.0)，具体许可范围见 `LICENSE`。
 - DeepSeek 和网络资源功能需要各自的网络访问和服务可用性。
 - 测试用例会创建临时 SQLite 数据库与虚构账号。
