@@ -21,7 +21,7 @@ stylesheets = (
     'theme.css', 'theme-content.css', 'care.css',
 )
 css = '\n'.join((root / name).read_text(encoding='utf-8') for name in stylesheets)
-html = '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#11151c"><title>用以致学 V4 · 让探索自由生长</title><style>' + css + '</style></head><body><div id="root"></div>'
+html = '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#11151c"><title>用以致学 · 让探索自由生长</title><style>' + css + '</style></head><body><div id="root"></div>'
 for path in [vendor / 'react.production.min.js', vendor / 'react-dom.production.min.js']:
     html += '<script>' + path.read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'
 html += '<script>const ReactDOMClient=ReactDOM;</script><script>' + (root / 'app.js').read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'

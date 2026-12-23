@@ -1,6 +1,6 @@
-# FlowMentor V4
+# FlowMentor
 
-FlowMentor V4 源码包，采用 **MIT + NO CLAUDE License (MITNC-1.0)**（详见 [LICENSE](LICENSE)）。除协议中排除的特定主体外，允许自由使用、修改、再分发与商用。压缩包不包含生产密钥、用户数据库、生产服务器配置或 Git 历史。
+FlowMentor 源码包，采用 **MIT + NO CLAUDE License (MITNC-1.0)**（详见 [LICENSE](LICENSE)）。除协议中排除的特定主体外，允许自由使用、修改、再分发与商用。压缩包不包含生产密钥、用户数据库、生产服务器配置或 Git 历史。
 
 ## 功能范围
 
