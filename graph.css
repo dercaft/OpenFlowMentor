@@ -1,0 +1,623 @@
+.graph-canvas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  position: relative;
+  background: #181e27;
+  overflow: hidden;
+}
+.graph-unfold {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  z-index: 3;
+  font-size: 11px;
+  color: #c4b3ee;
+  background: #2a2635;
+  border: 1px solid #514464;
+  border-radius: 20px;
+  padding: 7px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.graph-unfold:hover {
+  background: #3b304e;
+}
+.graph-svg-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+}
+.graph-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.graph-svg:active {
+  cursor: grabbing;
+}
+.graph-grid-background {
+  opacity: 0.58;
+}
+.graph-layer-label {
+  fill: #a5b2bf;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+.graph-layer-note {
+  fill: #697887;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.graph-learning-label {
+  fill: #a9d5c4;
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: 0.5px;
+  pointer-events: none;
+}
+.graph-learning-label-note {
+  fill: #728f87;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.graph-learning-index {
+  fill: #9bd6c0;
+  font-size: 14px;
+  font-weight: 650;
+  pointer-events: none;
+}
+.node-dense-knowledge .graph-node-title {
+  font-size: 14px;
+}
+.edge-learning .graph-edge-line {
+  stroke: #75a38f;
+}
+.edge-learning .graph-edge-label text {
+  fill: #8cbba6;
+}
+.graph-layer-divider {
+  stroke: #2a343f;
+  stroke-width: 1;
+  stroke-dasharray: 4 7;
+  pointer-events: none;
+}
+.graph-instance-band {
+  fill: #191f27;
+  stroke: #303b47;
+  stroke-width: 1;
+}
+.graph-node {
+  cursor: pointer;
+  outline: none;
+}
+.graph-scene {
+  animation: graph-reveal 0.18s ease-out;
+}
+@keyframes graph-reveal {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.graph-node-body {
+  fill: #20262f;
+  stroke: #4b4540;
+  stroke-width: 1.2;
+  transition:
+    fill 0.18s,
+    stroke 0.18s,
+    filter 0.18s;
+}
+.graph-node-halo {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 1.4;
+  transition: stroke 0.18s;
+}
+.graph-node-title {
+  fill: #f0e6d6;
+  font-size: 16px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.graph-node-subtitle {
+  fill: #96a0aa;
+  font-size: 12px;
+  pointer-events: none;
+}
+.graph-step-number {
+  fill: #d8aa6c;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  pointer-events: none;
+}
+.graph-step-status {
+  fill: #818c96;
+  font-size: 10px;
+  pointer-events: none;
+}
+.graph-node.node-failed .graph-node-body {
+  fill: #2c2427;
+  stroke: #9a605c;
+}
+.graph-node.node-failed .graph-step-status {
+  fill: #eea09a;
+}
+.graph-node.node-failed .graph-step-number {
+  fill: #eea09a;
+}
+.graph-node:hover .graph-node-body,
+.graph-node:focus-visible .graph-node-body {
+  fill: #2a3039;
+  stroke: #e3b67c;
+  filter: drop-shadow(0 5px 10px #0004);
+}
+.node-knowledge .graph-node-body {
+  fill: #1b2d2c;
+  stroke: #3d615b;
+}
+.node-knowledge .graph-node-title {
+  fill: #a8e0d1;
+  font-size: 15px;
+}
+.node-knowledge .graph-node-subtitle {
+  fill: #7faaa0;
+  font-size: 11px;
+}
+.node-knowledge:hover .graph-node-body,
+.node-knowledge:focus-visible .graph-node-body {
+  fill: #23403a;
+  stroke: #93d7c3;
+}
+.graph-knowledge-symbol path {
+  fill: none;
+  stroke: #77bda7;
+  stroke-width: 1.2;
+}
+.graph-knowledge-symbol circle {
+  fill: #8bd3bc;
+}
+.graph-node.is-focused .graph-node-halo {
+  stroke: #e8c28c;
+}
+.graph-node.is-focused .graph-node-body {
+  stroke: #e8c28c;
+  stroke-width: 2;
+  fill: #363029;
+}
+.graph-node.node-knowledge.is-focused .graph-node-halo {
+  stroke: #8edbc3;
+}
+.graph-node.node-knowledge.is-focused .graph-node-body {
+  stroke: #8edbc3;
+  fill: #284239;
+}
+.graph-node.is-related .graph-node-body {
+  stroke: #c2b18d;
+  stroke-dasharray: none;
+}
+.graph-node.node-knowledge.is-related .graph-node-body {
+  stroke: #8ed9bd;
+}
+.graph-node.is-included:not(.is-focused):not(.is-added):not(.is-selected)
+  .graph-node-body {
+  fill: #30343c;
+  stroke: #9c8b71;
+  stroke-dasharray: none;
+  stroke-width: 1.5;
+}
+.graph-node.node-knowledge.is-included:not(.is-focused):not(.is-added):not(
+    .is-selected
+  )
+  .graph-node-body {
+  fill: #28453d;
+  stroke: #83baa5;
+}
+.graph-node.is-added .graph-node-body {
+  stroke: #8db9a8;
+  stroke-width: 1.8;
+}
+.graph-node.is-added.node-knowledge .graph-node-body {
+  stroke: #8db9a8;
+  stroke-width: 1.8;
+}
+.graph-node.is-added.is-focused .graph-node-halo {
+  stroke: #e8c28c;
+}
+.graph-node.node-knowledge.is-added.is-focused .graph-node-halo {
+  stroke: #8edbc3;
+}
+.graph-node.is-selected .graph-node-halo {
+  stroke: #c6afff;
+  stroke-width: 2;
+}
+.graph-node.is-selected .graph-node-body,
+.graph-node.node-knowledge.is-selected .graph-node-body {
+  stroke: #bda4ff;
+  stroke-width: 2.1;
+}
+.graph-node.is-selected.is-focused .graph-node-halo,
+.graph-node.node-knowledge.is-selected.is-focused .graph-node-halo {
+  stroke: #c6afff;
+}
+.graph-selection-check circle {
+  fill: #b9a4f8;
+  stroke: #1a202a;
+  stroke-width: 2;
+}
+.graph-selection-check path {
+  fill: none;
+  stroke: #251c39;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.node-compact .graph-node-body {
+  fill: #252a30;
+  stroke: #5d5141;
+}
+.node-compact .graph-node-title {
+  font-size: 12px;
+  fill: #d4c6af;
+}
+.node-attached .graph-node-title {
+  font-size: 14px;
+}
+.graph-chat-marker {
+  cursor: pointer;
+  outline: none;
+}
+.graph-chat-marker .graph-chat-badge-body {
+  fill: #b8a1f2;
+  stroke: #161b23;
+  stroke-width: 3;
+  transition: fill 0.15s;
+}
+.graph-chat-marker .graph-chat-badge-icon {
+  fill: none;
+  stroke: #302543;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.graph-chat-marker .graph-chat-badge-count {
+  fill: #302543;
+  font-size: 10px;
+  text-anchor: middle;
+  font-weight: 750;
+}
+.graph-chat-marker:hover .graph-chat-badge-body,
+.graph-chat-marker:focus-visible .graph-chat-badge-body,
+.graph-chat-marker.is-current .graph-chat-badge-body,
+.graph-chat-marker.is-expanded .graph-chat-badge-body {
+  fill: #dacbff;
+  stroke: #64518d;
+}
+.graph-chat-marker-group {
+  opacity: 1;
+  isolation: isolate;
+}
+.graph-chat-marker-hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: all;
+}
+.graph-chat-marker-art {
+  pointer-events: none;
+}
+.graph-chat-marker.is-expanded .graph-chat-badge-body {
+  filter: drop-shadow(0 4px 5px #0009);
+}
+.graph-chat-marker:focus-visible .graph-chat-badge-body {
+  stroke: #eee2ff;
+  stroke-width: 2.5;
+}
+.graph-chat-stack-hint {
+  fill: #b5a2cc;
+  font-size: 10px;
+  letter-spacing: 0.15px;
+  pointer-events: none;
+}
+.graph-chat-tooltip {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(310px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border: 1px solid #9277b8;
+  border-radius: 8px;
+  background: #292233f5;
+  box-shadow: 0 6px 20px #0007;
+  color: #eadff6;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 450;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.graph-collapse {
+  cursor: pointer;
+  outline: none;
+}
+.graph-collapse rect {
+  fill: #222b35;
+  stroke: #445262;
+  stroke-width: 1;
+}
+.graph-collapse text {
+  fill: #adbdcc;
+  font-size: 11px;
+}
+.graph-collapse:hover rect,
+.graph-collapse:focus-visible rect {
+  stroke: #b9a4f8;
+  fill: #343040;
+}
+.graph-edge {
+  cursor: pointer;
+  outline: none;
+}
+.graph-edge-line {
+  fill: none;
+  stroke: #806d51;
+  stroke-width: 1.5;
+  opacity: 0.8;
+  transition:
+    stroke 0.15s,
+    opacity 0.15s;
+}
+.edge-knowledge .graph-edge-line {
+  stroke: #437a6d;
+  stroke-width: 1.3;
+  opacity: 0.75;
+}
+.edge-branch .graph-edge-line {
+  stroke: #ad8a57;
+}
+.edge-merge .graph-edge-line {
+  stroke: #a89770;
+}
+.edge-retry .graph-edge-line {
+  stroke: #9b7ab5;
+  stroke-dasharray: 5 5;
+  stroke-width: 1.5;
+}
+.graph-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 20;
+  pointer-events: stroke;
+}
+.graph-edge:hover .graph-edge-line,
+.graph-edge:focus-visible .graph-edge-line {
+  stroke: #f0c88c;
+  stroke-width: 2.8;
+  opacity: 1;
+}
+.edge-knowledge:hover .graph-edge-line,
+.edge-knowledge:focus-visible .graph-edge-line {
+  stroke: #9de5cc;
+}
+.graph-edge.is-focused .graph-edge-line {
+  stroke: #f1cb91;
+  stroke-width: 3;
+  opacity: 1;
+}
+.graph-edge.is-added .graph-edge-line {
+  stroke: #8db9a8;
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.graph-edge.is-included:not(.is-focused):not(.is-added):not(.is-selected)
+  .graph-edge-line {
+  stroke: #b19a76;
+  stroke-width: 2;
+  opacity: 0.95;
+}
+.graph-edge.edge-knowledge.is-included:not(.is-focused):not(.is-added):not(
+    .is-selected
+  )
+  .graph-edge-line {
+  stroke: #7cb6a2;
+}
+.graph-edge-label {
+  pointer-events: none;
+}
+.graph-edge-label rect {
+  fill: #171d24;
+  opacity: 0.96;
+}
+.graph-edge-label text {
+  fill: #9d9d97;
+  font-size: 11px;
+}
+.graph-dense .graph-edge-label {
+  opacity: 0;
+}
+.graph-dense .graph-edge:hover .graph-edge-label,
+.graph-dense .graph-edge:focus-visible .graph-edge-label,
+.graph-dense .graph-edge.is-focused .graph-edge-label {
+  opacity: 1;
+}
+.edge-knowledge .graph-edge-label text {
+  fill: #84ab9f;
+}
+.edge-retry .graph-edge-label text {
+  fill: #b39cc7;
+}
+.graph-edge:hover .graph-edge-label text,
+.graph-edge.is-focused .graph-edge-label text {
+  fill: #e8d4b5;
+}
+.graph-attachment {
+  cursor: pointer;
+  outline: none;
+}
+.graph-attachment-line {
+  fill: none;
+  stroke: #638c80;
+  stroke-width: 1.2;
+  stroke-dasharray: 4 5;
+  opacity: 0.48;
+  pointer-events: none;
+  transition:
+    stroke 0.15s,
+    opacity 0.15s;
+}
+.graph-attachment-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+}
+.graph-attachment:hover .graph-attachment-line,
+.graph-attachment:focus-visible .graph-attachment-line {
+  stroke: #b8dfcc;
+  stroke-width: 2;
+  opacity: 1;
+}
+.graph-attachment.is-focused .graph-attachment-line {
+  stroke: #8fe1c2;
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.graph-attachment.is-added .graph-attachment-line {
+  stroke: #8db9a8;
+  stroke-width: 2.5;
+  opacity: 1;
+}
+.graph-attachment.is-included .graph-attachment-line {
+  stroke-dasharray: none;
+}
+.graph-attachment.is-included:not(.is-focused):not(.is-added):not(.is-selected)
+  .graph-attachment-line {
+  stroke: #85b39f;
+  stroke-width: 1.7;
+  stroke-dasharray: none;
+  opacity: 0.68;
+}
+.graph-attachment-label {
+  pointer-events: none;
+}
+.graph-attachment-label rect {
+  fill: #213931;
+  stroke: #598b76;
+  stroke-width: 1;
+}
+.graph-attachment-label text {
+  fill: #b1e5cf;
+  font-size: 11px;
+}
+.graph-node,
+.graph-edge,
+.graph-attachment {
+  transition: opacity 0.18s ease-out;
+}
+.graph-node.is-dimmed,
+.graph-edge.is-dimmed,
+.graph-attachment.is-dimmed {
+  opacity: 0.22;
+}
+.graph-node.is-dimmed:hover,
+.graph-node.is-dimmed:focus-visible,
+.graph-edge.is-dimmed:hover,
+.graph-edge.is-dimmed:focus-visible,
+.graph-attachment.is-dimmed:hover,
+.graph-attachment.is-dimmed:focus-visible {
+  opacity: 0.75;
+}
+.graph-node:not(.is-dimmed):hover .graph-node-body {
+  filter: drop-shadow(0 0 10px #d7bb7844);
+}
+.graph-node.node-knowledge:not(.is-dimmed):hover .graph-node-body {
+  filter: drop-shadow(0 0 10px #7bd3bc44);
+}
+.graph-edge.is-related .graph-edge-line {
+  stroke-width: 2.3;
+  opacity: 1;
+  filter: drop-shadow(0 0 3px #d3b68133);
+}
+.graph-attachment.is-related .graph-attachment-line {
+  stroke-width: 1.9;
+  opacity: 0.9;
+}
+.graph-edge.is-selected .graph-edge-line,
+.graph-attachment.is-selected .graph-attachment-line {
+  stroke: #c6afff;
+  stroke-width: 3;
+  opacity: 1;
+  filter: drop-shadow(0 0 4px #b9a4f84d);
+}
+.graph-navigation {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  background: #1d242ddd;
+  border: 1px solid #3a4452;
+  padding: 2px;
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+}
+.graph-navigation button {
+  width: 25px;
+  height: 25px;
+  border: 0;
+  background: transparent;
+  color: #c2cbd5;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.graph-navigation button:hover {
+  background: #3a354a;
+  color: #d7c9fc;
+}
+.graph-navigation span {
+  min-width: 43px;
+  text-align: center;
+  color: #9eaebb;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.graph-navigation i {
+  width: 1px;
+  height: 16px;
+  margin: 0 3px;
+  background: #3b4551;
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-node,
+  .graph-node-body,
+  .graph-node-halo,
+  .graph-edge-line,
+  .graph-attachment-line,
+  .graph-chat-marker rect {
+    transition: none;
+  }
+  .graph-scene {
+    animation: none;
+  }
+}

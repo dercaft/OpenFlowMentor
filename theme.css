@@ -1,0 +1,488 @@
+:root[data-theme="light"] {
+  color-scheme: light;
+  background: #edf0ee;
+}
+
+.studio[data-theme="light"] {
+  --theme-bg: #edf0ee;
+  --theme-surface: #fff;
+  --theme-subtle: #f5f7f6;
+  --theme-hover: #ebf0ed;
+  --theme-border: #cdd7d0;
+  --theme-strong-border: #a0afa4;
+  --theme-text: #242d27;
+  --theme-muted: #536359;
+  --theme-green: #176348;
+  --theme-green-bg: #e1f0e7;
+  --theme-violet: #64427e;
+  --theme-violet-bg: #f0e8f7;
+  --theme-amber: #86541a;
+  --theme-amber-bg: #fff0d8;
+  --theme-danger: #9b3440;
+  --theme-danger-bg: #fae8eb;
+  --theme-violet-border: #c7b2d8;
+  --theme-green-border: #aacdbc;
+  --theme-amber-border: #e0c397;
+  --theme-danger-border: #e0adb6;
+  --theme-shadow: #263d2e1f;
+  --bg: var(--theme-bg);
+  --panel: var(--theme-surface);
+  --raised: var(--theme-subtle);
+  --line: var(--theme-border);
+  --muted: var(--theme-muted);
+  --amber: var(--theme-amber);
+  --mint: var(--theme-green);
+  --purple: var(--theme-violet);
+
+  color: var(--theme-text);
+  background: var(--theme-bg);
+  color-scheme: light;
+
+  ::selection {
+    color: var(--theme-text);
+    background: #dcc8ee;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--theme-strong-border);
+  }
+
+  button:where(:hover:not(:disabled)) {
+    color: var(--theme-text);
+  }
+
+  .topbar,
+  .panel,
+  .drawer {
+    background: var(--theme-surface);
+    border-color: var(--theme-border);
+  }
+
+  .panel {
+    box-shadow: 0 4px 14px var(--theme-shadow);
+  }
+
+  .graph-panel.focused {
+    border-color: var(--theme-amber-border);
+  }
+
+  .chat-panel.focused {
+    border-color: var(--theme-violet-border);
+  }
+
+  .brand-mark,
+  .version-label,
+  .import-button,
+  .count {
+    color: var(--theme-violet);
+    background: var(--theme-violet-bg);
+    border-color: var(--theme-violet-border);
+    box-shadow: none;
+  }
+
+  .project-title {
+    color: var(--theme-muted);
+    border-color: var(--theme-border);
+  }
+
+  .quiet-button,
+  .icon-button,
+  .display-preference {
+    color: var(--theme-muted);
+  }
+
+  .quiet-button:hover,
+  .icon-button:hover,
+  .display-preference:hover,
+  .topbar-more-panel > button:hover,
+  .topbar-more-panel > button:focus-visible,
+  .tree-menu > button:hover {
+    background: var(--theme-hover);
+    color: var(--theme-text);
+  }
+
+  .display-preference {
+    background: var(--theme-subtle);
+    border-color: var(--theme-border);
+  }
+
+  .top-actions .account-entry,
+  .display-preference[aria-pressed="true"] {
+    color: var(--theme-violet);
+  }
+
+  .display-preference[aria-pressed="true"],
+  .import-button:hover:not(:disabled),
+  .topbar-more > button[aria-expanded="true"] {
+    background: var(--theme-violet-bg);
+    border-color: var(--theme-violet-border);
+    color: var(--theme-violet);
+  }
+
+  .topbar-more-panel,
+  .tree-menu,
+  .floating-actions {
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    border-color: var(--theme-strong-border);
+    box-shadow: 0 8px 26px var(--theme-shadow);
+  }
+
+  .topbar-more-panel > button,
+  .tree-menu > button {
+    color: var(--theme-text);
+    border-color: var(--theme-border);
+  }
+
+  .view-switch,
+  .structure-switch,
+  .panel-size-controls,
+  .compose-mode-switch,
+  .segmented {
+    background: var(--theme-subtle);
+    border-color: var(--theme-border);
+  }
+
+  .view-switch button,
+  .structure-switch button,
+  .dock-switch,
+  .dock-switch button,
+  .focus-toggle,
+  .panel-size-button,
+  .compose-mode-switch button,
+  .segmented button {
+    color: var(--theme-muted);
+  }
+
+  .view-switch button.active,
+  .panel-restore-strip.graph-restore-strip {
+    color: var(--theme-amber);
+    background: var(--theme-amber-bg);
+    border-color: var(--theme-amber-border);
+    box-shadow: none;
+  }
+
+  .view-switch button.active.knowledge {
+    color: var(--theme-green);
+    background: var(--theme-green-bg);
+  }
+
+  .structure-switch button.selected,
+  .dock-switch button.selected,
+  .focus-toggle.on,
+  .panel-size-button:hover,
+  .panel-size-button.is-selected,
+  .compose-mode-switch button.selected,
+  .segmented button.selected,
+  .panel-restore-strip,
+  .chat-restore-count {
+    color: var(--theme-violet);
+    background: var(--theme-violet-bg);
+    border-color: var(--theme-violet-border);
+    box-shadow: none;
+  }
+
+  .panel-restore-body:focus-visible,
+  .tree-viewport:focus-visible {
+    outline-color: var(--theme-violet);
+  }
+
+  .panel-restore-body:hover {
+    color: inherit;
+    background: #66534012;
+  }
+
+  .strip-size-controls,
+  .chat-header,
+  .chat-tabs,
+  .chat-composer,
+  .answer-actions,
+  .answer-sources,
+  .tree-area,
+  .drawer-header,
+  .study-notes-toolbar:first-child {
+    border-color: var(--theme-border);
+  }
+
+  .graph-heading,
+  .graph-status,
+  .chat-header,
+  .chat-composer {
+    background: var(--theme-subtle);
+    border-color: var(--theme-border);
+  }
+
+  .graph-status,
+  .graph-instruction,
+  .panel-heading-title,
+  .section-caption,
+  .section-caption small,
+  .tree-menu small,
+  .chat-tabs > button:not(.icon-button),
+  .chat-restore-draft,
+  .answer-copy,
+  .answer-sources > span,
+  .pending-answer p,
+  .new-chat-state > p,
+  .context-selector-body > p,
+  .inspect-context,
+  .composer-footnote,
+  .composer-footnote > span:first-child,
+  .dialogue-analysis small,
+  .drawer-intro,
+  .drawer-content details > small,
+  .drawer-content summary > svg,
+  .snapshot-stats span,
+  .context-relation,
+  .guide-item p,
+  .study-account-name,
+  .study-note-content,
+  .study-note-actions,
+  .mind-map-editor > p,
+  .mind-map-preview > p {
+    color: var(--theme-muted);
+  }
+
+  .menu-caption,
+  .graph-status-left > button,
+  .selection-count,
+  .q-identifier,
+  .q-node.is-current .q-identifier,
+  .q-node > svg,
+  .cross-reference,
+  .answer-kicker,
+  .answer-status,
+  .pending-answer,
+  .context-selector,
+  .context-add-selection,
+  .parent-strip > button,
+  .floating-title,
+  .selection-spark,
+  .floating-actions > button > svg,
+  .snapshot-stats b,
+  .context-list > button,
+  .guide-item > svg,
+  .study-notes-label,
+  .add-mind-map,
+  .mind-map-editor legend {
+    color: var(--theme-violet);
+  }
+
+  .answer-card h2,
+  .new-chat-state h2,
+  .drawer-content h4,
+  .guide-item h3,
+  .account-form > label {
+    color: var(--theme-text);
+  }
+
+  .chat-tabs > button.active:not(.icon-button) {
+    color: var(--theme-violet);
+    border-color: var(--theme-violet);
+  }
+
+  .chat-tabs > button > span,
+  .selection-existing,
+  .answer-avatar,
+  .answer-sources > button,
+  .branch-button,
+  .new-chat-icon,
+  .new-chat-sources > button,
+  .context-selector > span,
+  .parent-strip,
+  .tree-maximize-button,
+  .mind-map-tree > li > .mind-map-node {
+    color: var(--theme-violet);
+    background: var(--theme-violet-bg);
+    border-color: var(--theme-violet-border);
+    box-shadow: none;
+  }
+
+  .selection-existing {
+    color: var(--theme-violet) !important;
+  }
+
+  .q-branch > .q-level,
+  .q-branch > .q-level > .q-branch::before,
+  .cross-reference button,
+  .dashed-reference,
+  .context-add-selection,
+  .mind-map-tree ul > li::before,
+  .mind-map-tree ul > li::after {
+    border-color: var(--theme-violet-border);
+  }
+
+  .cross-reference button {
+    color: var(--theme-violet);
+  }
+
+  .q-node,
+  .answer-card,
+  .quick-prompts > button,
+  .dialogue-analysis,
+  .drawer-content details,
+  .snapshot-stats,
+  .study-note,
+  .note-editor,
+  .mind-map-editor,
+  .mind-map-preview,
+  .mind-map-node {
+    color: var(--theme-text);
+    background: var(--theme-subtle);
+    border-color: var(--theme-border);
+  }
+
+  .q-node:hover,
+  .q-node.is-ancestor,
+  .q-node.is-current,
+  .quick-prompts > button:hover,
+  .tree-maximize-button:hover,
+  .floating-actions > button:hover {
+    color: var(--theme-violet);
+    background: var(--theme-violet-bg);
+    border-color: var(--theme-violet-border);
+    box-shadow: none;
+  }
+
+  .q-node.is-current {
+    border-color: var(--theme-violet);
+  }
+
+  .tree-viewport {
+    scrollbar-color: var(--theme-strong-border) var(--theme-subtle);
+  }
+
+  .evidence-pill,
+  .context-node-chips > button {
+    color: var(--theme-green);
+    background: var(--theme-green-bg);
+    border-color: var(--theme-green-border);
+  }
+
+  .drawer-content summary > span {
+    color: var(--theme-green);
+  }
+
+  .context-chip,
+  .context-node-chips > .work-chip {
+    color: var(--theme-amber);
+    background: var(--theme-amber-bg);
+    border-color: var(--theme-amber-border);
+  }
+
+  .context-chip.kind-question {
+    color: var(--theme-violet);
+    background: var(--theme-violet-bg);
+    border-color: var(--theme-violet-border);
+  }
+
+  .context-chip.kind-artifact {
+    color: #295777;
+    background: #e7f1f8;
+    border-color: #b8d0e0;
+  }
+
+  .context-chip > button:last-child {
+    border-color: currentColor;
+  }
+
+  .context-chip > button:hover {
+    background: #40544714;
+  }
+
+  .composer-input-row textarea,
+  .account-form input,
+  .account-form textarea {
+    color: var(--theme-text);
+    background: var(--theme-surface);
+    border-color: var(--theme-strong-border);
+  }
+
+  .composer-input-row textarea::placeholder {
+    color: var(--theme-muted);
+  }
+
+  .accent-button,
+  .submit-question,
+  .floating-actions > .create-chat-action {
+    color: #fff;
+    background: var(--theme-violet);
+    border-color: var(--theme-violet);
+    box-shadow: none;
+  }
+
+  .accent-button:hover,
+  .submit-question:hover:not(:disabled),
+  .floating-actions > .create-chat-action:hover {
+    color: #fff !important;
+    background: #513367;
+  }
+
+  .submit-question:disabled {
+    background: var(--theme-violet);
+  }
+
+  .create-chat-action > svg {
+    color: inherit !important;
+  }
+
+  .create-chat-action small,
+  .create-chat-action kbd {
+    color: #fff;
+  }
+
+  .create-chat-action kbd {
+    background: #ffffff20;
+    border-color: #ffffff66;
+  }
+
+  .floating-actions > button {
+    color: var(--theme-text);
+  }
+
+  .floating-divider {
+    background: var(--theme-border);
+  }
+
+  .drawer-backdrop {
+    background: #15241b60;
+  }
+
+  .drawer {
+    box-shadow: -8px 0 36px var(--theme-shadow);
+  }
+
+  .drawer pre {
+    color: var(--theme-text);
+    background: var(--theme-hover);
+  }
+
+  .snapshot-stats > div + div,
+  .context-list > button,
+  .context-relation,
+  .guide-item,
+  .add-mind-map {
+    border-color: var(--theme-border);
+  }
+
+  .account-error,
+  .note-delete,
+  .note-delete:hover,
+  .import-error > .icon-button {
+    color: var(--theme-danger);
+  }
+
+  .import-error {
+    color: var(--theme-danger);
+    background: var(--theme-danger-bg);
+    border-color: var(--theme-danger-border);
+    box-shadow: 0 8px 26px var(--theme-shadow);
+  }
+
+  .toast {
+    color: var(--theme-green);
+    background: var(--theme-green-bg);
+    border-color: var(--theme-green-border);
+    box-shadow: 0 8px 26px var(--theme-shadow);
+  }
+}

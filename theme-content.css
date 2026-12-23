@@ -1,0 +1,854 @@
+/* Demo graph, personal canvases, and learning artifacts in the light palette. */
+
+/* Demo graph */
+.studio[data-theme="light"] .graph-canvas {
+  background: var(--theme-subtle);
+}
+
+.studio[data-theme="light"] .graph-svg [id="graph-grid"] circle {
+  fill: #bbc9c1;
+}
+
+.studio[data-theme="light"] .graph-svg [id="graph-arrow-work"] path {
+  stroke: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .graph-svg [id="graph-arrow-knowledge"] path {
+  stroke: var(--theme-green);
+}
+
+.studio[data-theme="light"] .graph-svg [id="graph-arrow-retry"] path {
+  stroke: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-unfold {
+  color: var(--theme-violet);
+  background: var(--theme-violet-bg);
+  border-color: #876ba0;
+}
+
+.studio[data-theme="light"] .graph-unfold:hover {
+  background: #e7d9f1;
+}
+
+.studio[data-theme="light"] .graph-layer-label,
+.studio[data-theme="light"] .graph-layer-note {
+  fill: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .graph-learning-label,
+.studio[data-theme="light"] .graph-learning-label-note,
+.studio[data-theme="light"] .graph-learning-index {
+  fill: var(--theme-green);
+}
+
+.studio[data-theme="light"] .graph-layer-divider {
+  stroke: var(--theme-border);
+}
+
+.studio[data-theme="light"] .graph-instance-band {
+  fill: var(--theme-bg);
+  stroke: var(--theme-border);
+}
+
+.studio[data-theme="light"] .graph-node-body {
+  fill: var(--theme-surface);
+  stroke: #aa7e48;
+}
+
+.studio[data-theme="light"] .graph-node-title {
+  fill: var(--theme-text);
+}
+
+.studio[data-theme="light"] .graph-node-subtitle,
+.studio[data-theme="light"] .graph-step-status {
+  fill: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .graph-step-number {
+  fill: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .graph-node.node-failed .graph-node-body {
+  fill: var(--theme-danger-bg);
+  stroke: #b86b70;
+}
+
+.studio[data-theme="light"] .graph-node.node-failed .graph-step-number,
+.studio[data-theme="light"] .graph-node.node-failed .graph-step-status {
+  fill: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .node-compact .graph-node-body {
+  fill: var(--theme-amber-bg);
+  stroke: #aa7e48;
+}
+
+.studio[data-theme="light"] .node-compact .graph-node-title {
+  fill: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .node-knowledge .graph-node-body {
+  fill: var(--theme-green-bg);
+  stroke: #5b8974;
+}
+
+.studio[data-theme="light"] .node-knowledge .graph-node-title,
+.studio[data-theme="light"] .node-knowledge .graph-node-subtitle,
+.studio[data-theme="light"] .graph-knowledge-symbol circle {
+  fill: var(--theme-green);
+}
+
+.studio[data-theme="light"] .graph-knowledge-symbol path {
+  stroke: var(--theme-green);
+}
+
+.studio[data-theme="light"] .graph-node:is(.is-focused, :hover, :focus-visible) .graph-node-body {
+  fill: var(--theme-amber-bg);
+  stroke: var(--theme-amber);
+  filter: none;
+}
+
+.studio[data-theme="light"] .graph-node.node-failed:is(.is-focused, :hover, :focus-visible) .graph-node-body {
+  fill: var(--theme-danger-bg);
+  stroke: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .graph-node.node-knowledge:is(.is-focused, :hover, :focus-visible) .graph-node-body {
+  fill: #cde8d9;
+  stroke: var(--theme-green);
+  filter: none;
+}
+
+.studio[data-theme="light"] .graph-node.is-focused .graph-node-halo,
+.studio[data-theme="light"] .graph-node.is-added.is-focused .graph-node-halo {
+  stroke: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .graph-node.node-knowledge.is-focused .graph-node-halo,
+.studio[data-theme="light"] .graph-node.is-added .graph-node-body,
+.studio[data-theme="light"] .graph-node.node-knowledge.is-related .graph-node-body {
+  stroke: var(--theme-green);
+}
+
+.studio[data-theme="light"] .graph-node.is-related .graph-node-body {
+  stroke: #aa7e48;
+}
+
+.studio[data-theme="light"] .graph-node.is-included:not(.is-focused):not(.is-added):not(.is-selected) .graph-node-body {
+  fill: var(--theme-amber-bg);
+  stroke: #aa7e48;
+}
+
+.studio[data-theme="light"] .graph-node.node-knowledge.is-included:not(.is-focused):not(.is-added):not(.is-selected) .graph-node-body {
+  fill: var(--theme-green-bg);
+  stroke: #5b8974;
+}
+
+.studio[data-theme="light"] .graph-node.is-selected .graph-node-halo,
+.studio[data-theme="light"] .graph-node.node-knowledge.is-selected.is-focused .graph-node-halo,
+.studio[data-theme="light"] .graph-node.is-selected .graph-node-body,
+.studio[data-theme="light"] .graph-node.node-knowledge.is-selected .graph-node-body {
+  stroke: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-selection-check circle {
+  fill: var(--theme-violet);
+  stroke: var(--theme-surface);
+}
+
+.studio[data-theme="light"] .graph-selection-check path {
+  stroke: var(--theme-surface);
+}
+
+.studio[data-theme="light"] .graph-chat-marker .graph-chat-badge-body {
+  fill: var(--theme-violet-bg);
+  stroke: #876ba0;
+}
+
+.studio[data-theme="light"] .graph-chat-marker .graph-chat-badge-icon {
+  stroke: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-chat-marker .graph-chat-badge-count,
+.studio[data-theme="light"] .graph-chat-stack-hint {
+  fill: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-chat-marker.is-expanded .graph-chat-badge-body,
+.studio[data-theme="light"] .graph-chat-marker:focus-visible .graph-chat-badge-body {
+  fill: #e7d9f1;
+  stroke: var(--theme-violet);
+  filter: none;
+}
+
+.studio[data-theme="light"] .graph-chat-tooltip {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: #876ba0;
+  box-shadow: 0 5px 16px #202d291a;
+}
+
+.studio[data-theme="light"] .graph-collapse rect {
+  fill: var(--theme-subtle);
+  stroke: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .graph-collapse text {
+  fill: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .graph-collapse:focus-visible rect {
+  fill: var(--theme-violet-bg);
+  stroke: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-edge-line,
+.studio[data-theme="light"] .edge-branch .graph-edge-line,
+.studio[data-theme="light"] .edge-merge .graph-edge-line,
+.studio[data-theme="light"] .graph-edge.is-included:not(.is-focused):not(.is-added):not(.is-selected) .graph-edge-line {
+  stroke: #aa7e48;
+}
+
+.studio[data-theme="light"] .edge-knowledge .graph-edge-line,
+.studio[data-theme="light"] .edge-learning .graph-edge-line,
+.studio[data-theme="light"] .graph-edge.edge-knowledge.is-included:not(.is-focused):not(.is-added):not(.is-selected) .graph-edge-line,
+.studio[data-theme="light"] .graph-attachment-line {
+  stroke: #5b8974;
+}
+
+.studio[data-theme="light"] .edge-retry .graph-edge-line {
+  stroke: #876ba0;
+}
+
+.studio[data-theme="light"] .graph-edge:is(:hover, :focus-visible, .is-focused) .graph-edge-line {
+  stroke: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .graph-edge.edge-knowledge:is(:hover, :focus-visible, .is-focused) .graph-edge-line,
+.studio[data-theme="light"] .graph-edge.is-added .graph-edge-line,
+.studio[data-theme="light"] .graph-attachment:is(:hover, :focus-visible, .is-added, .is-focused) .graph-attachment-line {
+  stroke: var(--theme-green);
+}
+
+.studio[data-theme="light"] .graph-attachment.is-included:not(.is-focused):not(.is-added):not(.is-selected) .graph-attachment-line {
+  stroke: #5b8974;
+}
+
+.studio[data-theme="light"] .graph-edge.is-selected .graph-edge-line,
+.studio[data-theme="light"] .graph-attachment.is-selected .graph-attachment-line {
+  stroke: var(--theme-violet);
+  filter: none;
+}
+
+.studio[data-theme="light"] .graph-edge-label rect {
+  fill: var(--theme-subtle);
+}
+
+.studio[data-theme="light"] .graph-edge-label text,
+.studio[data-theme="light"] .graph-edge.is-focused .graph-edge-label text {
+  fill: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .edge-knowledge .graph-edge-label text,
+.studio[data-theme="light"] .edge-learning .graph-edge-label text,
+.studio[data-theme="light"] .graph-edge.edge-knowledge.is-focused .graph-edge-label text,
+.studio[data-theme="light"] .graph-attachment-label text {
+  fill: var(--theme-green);
+}
+
+.studio[data-theme="light"] .edge-retry .graph-edge-label text,
+.studio[data-theme="light"] .graph-edge.edge-retry.is-focused .graph-edge-label text {
+  fill: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-attachment-label rect {
+  fill: var(--theme-green-bg);
+  stroke: #5b8974;
+}
+
+.studio[data-theme="light"] .graph-navigation {
+  background: var(--theme-surface);
+  border-color: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .graph-navigation button,
+.studio[data-theme="light"] .graph-navigation span {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .graph-navigation button:hover {
+  background: var(--theme-violet-bg);
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .graph-navigation i {
+  background: var(--theme-border);
+}
+
+/* Canvas sidebar and editor */
+.studio[data-theme="light"] .canvas-sidebar {
+  background: var(--theme-subtle);
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .canvas-sidebar-heading h2,
+.studio[data-theme="light"] .canvas-shortcut,
+.studio[data-theme="light"] .canvas-more-button,
+.studio[data-theme="light"] .canvas-list-status {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .canvas-shortcut:hover,
+.studio[data-theme="light"] .canvas-more-button:is(:hover, [aria-expanded="true"]) {
+  background: var(--theme-hover);
+  color: var(--theme-text);
+}
+
+.studio[data-theme="light"] .canvas-more-button[aria-expanded="true"] {
+  border-color: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .canvas-shortcut[aria-current="page"] {
+  background: var(--theme-violet-bg);
+  border-color: #876ba0;
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .canvas-shortcut[aria-current="page"] svg {
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .canvas-row-actions,
+.studio[data-theme="light"] .canvas-zoom,
+.studio[data-theme="light"] .canvas-analysis-card,
+.studio[data-theme="light"] .canvas-empty {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: var(--theme-strong-border);
+  box-shadow: 0 5px 16px #202d291a;
+}
+
+.studio[data-theme="light"] .canvas-row-actions button,
+.studio[data-theme="light"] .canvas-zoom button {
+  color: var(--theme-text);
+}
+
+.studio[data-theme="light"] .canvas-row-actions button:hover:not(:disabled),
+.studio[data-theme="light"] .canvas-zoom button:hover {
+  background: var(--theme-hover);
+}
+
+.studio[data-theme="light"] .canvas-row-actions .canvas-delete-action,
+.studio[data-theme="light"] .canvas-danger,
+.studio[data-theme="light"] .canvas-chat-error,
+.studio[data-theme="light"] .canvas-view-error {
+  color: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .canvas-row-actions .canvas-delete-action:hover:not(:disabled),
+.studio[data-theme="light"] .canvas-danger:hover {
+  background: var(--theme-danger-bg);
+  color: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .canvas-sidebar-footer,
+.studio[data-theme="light"] .canvas-chat-compose {
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .canvas-primary {
+  background: var(--theme-green);
+  color: var(--theme-surface);
+  border-color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .canvas-primary:hover {
+  background: #104b35;
+}
+
+.studio[data-theme="light"] .canvas-creation-option {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .canvas-creation-option:hover:not(:disabled) {
+  background: var(--theme-hover);
+  border-color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .canvas-creation-icon {
+  background: var(--theme-violet-bg);
+  color: var(--theme-violet);
+  border-color: #876ba0;
+}
+
+.studio[data-theme="light"] .canvas-creation-option span > span,
+.studio[data-theme="light"] .canvas-creation-option > svg,
+.studio[data-theme="light"] .canvas-analysis-card p,
+.studio[data-theme="light"] .canvas-zoom output,
+.studio[data-theme="light"] .canvas-node-editor label {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .infinite-canvas,
+.studio[data-theme="light"] .canvas-chat {
+  background: var(--theme-surface);
+}
+
+.studio[data-theme="light"] .canvas-chat-log,
+.studio[data-theme="light"] .canvas-title-input {
+  color: var(--theme-text);
+}
+
+.studio[data-theme="light"] .canvas-chat-answer {
+  background: var(--theme-green-bg);
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .canvas-chat-question {
+  background: var(--theme-violet-bg);
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .canvas-chat-turn strong {
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .canvas-chat-answer strong {
+  color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .canvas-chat-empty,
+.studio[data-theme="light"] .canvas-chat-progress,
+.studio[data-theme="light"] .canvas-view-status {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .canvas-view-status,
+.studio[data-theme="light"] .canvas-header,
+.studio[data-theme="light"] .canvas-node-editor {
+  background: var(--theme-subtle);
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .canvas-view-error {
+  color: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .canvas-chat-input-row textarea,
+.studio[data-theme="light"] .canvas-node-editor input {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .canvas-chat-input-row textarea:focus-visible,
+.studio[data-theme="light"] .canvas-title-input:focus,
+.studio[data-theme="light"] .canvas-node-editor input:focus {
+  outline-color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .canvas-title-input:hover,
+.studio[data-theme="light"] .canvas-action {
+  background: var(--theme-subtle);
+  color: var(--theme-text);
+  border-color: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .canvas-action:hover,
+.studio[data-theme="light"] .canvas-action[aria-pressed="true"] {
+  background: var(--theme-violet-bg);
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .canvas-viewport {
+  background-color: var(--theme-subtle);
+  background-image: radial-gradient(circle, #bbc9c1 1px, transparent 1px);
+}
+
+.studio[data-theme="light"] .canvas-wires {
+  opacity: .9;
+}
+
+.studio[data-theme="light"] .canvas-wires > path,
+.studio[data-theme="light"] .canvas-wires marker path {
+  stroke: #876ba0;
+}
+
+.studio[data-theme="light"] .canvas-node {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: var(--theme-strong-border);
+  border-left-color: color-mix(in srgb, var(--branch-accent) 54%, var(--theme-muted));
+  box-shadow: 0 5px 16px #202d291a;
+}
+
+.studio[data-theme="light"] .canvas-node:is(:hover, [aria-pressed="true"]),
+.studio[data-theme="light"] .canvas-node.is-root {
+  background: var(--theme-violet-bg);
+  color: var(--theme-violet);
+  border-color: #876ba0;
+}
+
+.studio[data-theme="light"] .canvas-node.is-root[aria-pressed="true"] {
+  background: #e7d9f1;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-viewport {
+  background-color: #f8f5ed;
+  background-image: radial-gradient(circle, #c8b497 1px, transparent 1px);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-wires > path {
+  stroke: #aa7e48;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-wires > .is-progression,
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-wires marker path {
+  stroke: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-node {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border-color: #aa7e48;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-node:is(.is-step, .is-root) {
+  background: var(--theme-amber-bg);
+  border-color: #aa7e48;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="workflow"] .canvas-node:is(:hover, [aria-pressed="true"]) {
+  background: #f7e2bb;
+  border-color: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .canvas-node > .canvas-step-number {
+  background: var(--theme-amber);
+  color: var(--theme-surface);
+  border-color: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="knowledge"] .canvas-viewport {
+  background-color: #f0f7f3;
+  background-image: radial-gradient(circle, #9fbfb0 1px, transparent 1px);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="knowledge"] .canvas-wires > path,
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="knowledge"] .canvas-wires marker path {
+  stroke: #5b8974;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="knowledge"] .canvas-node {
+  background: var(--theme-green-bg);
+  color: var(--theme-green);
+  border-color: #5b8974;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="knowledge"] .canvas-node.is-root,
+.studio[data-theme="light"] .infinite-canvas[data-canvas-view="knowledge"] .canvas-node:is(:hover, [aria-pressed="true"]) {
+  background: #cde8d9;
+  border-color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-canvas-topology="graph"] {
+  --canvas-selection: #7245b5;
+  --canvas-related-node: #286c5c;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] {
+  --canvas-work-border: #af8d58;
+  --canvas-work-background: #fffcf4;
+  --canvas-work-highlight: #f8e8c6;
+  --canvas-work-text: #48331b;
+  --canvas-work-wire: #946c2f;
+  --canvas-work-bright: #81551d;
+  --canvas-branch-border: #709d90;
+  --canvas-branch-background: #f2f8f3;
+  --canvas-branch-highlight: #d7ede1;
+  --canvas-branch-text: #254f42;
+  --canvas-concept-border: #5e9080;
+  --canvas-concept-background: #e5f3e9;
+  --canvas-concept-text: #205744;
+  --canvas-knowledge-wire: #538875;
+  --canvas-knowledge-bright: #216855;
+  --canvas-graph-background: #f5f6f4;
+  --canvas-graph-grid: #a6b4b5a0;
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-viewport {
+  background-color: var(--canvas-graph-background);
+  background-image: radial-gradient(circle, var(--canvas-graph-grid) 1px, transparent 1px);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node.is-work {
+  background: var(--canvas-work-background);
+  color: var(--canvas-work-text);
+  border-color: var(--canvas-work-border);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node.is-work:is(.is-related, :hover) {
+  background: var(--canvas-work-highlight);
+  border-color: var(--canvas-work-bright);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node:is(.is-detail, .is-concept) {
+  background: var(--canvas-branch-background);
+  color: var(--canvas-branch-text);
+  border-color: var(--canvas-branch-border);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node.is-concept {
+  background: var(--canvas-concept-background);
+  color: var(--canvas-concept-text);
+  border-color: var(--canvas-concept-border);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node:is(.is-detail, .is-concept):is(.is-related, :hover) {
+  background: var(--canvas-branch-highlight);
+  border-color: var(--canvas-knowledge-bright);
+}
+
+.studio[data-theme="light"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-wires marker path {
+  stroke: var(--canvas-work-bright);
+}
+
+/* Learning artifacts */
+.studio[data-theme="light"] .artifact-board,
+.studio[data-theme="light"] .artifact-card-title,
+.studio[data-theme="light"] .artifact-full-text h4,
+.studio[data-theme="light"] .artifact-board-empty h4 {
+  color: var(--theme-text);
+}
+
+.studio[data-theme="light"] .artifact-board-heading,
+.studio[data-theme="light"] .artifact-layout-controls,
+.studio[data-theme="light"] .artifact-layout-controls > label,
+.studio[data-theme="light"] .artifact-columns-status,
+.studio[data-theme="light"] .artifact-card-kind > span,
+.studio[data-theme="light"] .artifact-source-button,
+.studio[data-theme="light"] .artifact-summary-line,
+.studio[data-theme="light"] .artifact-full-text,
+.studio[data-theme="light"] .artifact-text-evidence,
+.studio[data-theme="light"] .artifact-overlay-hint,
+.studio[data-theme="light"] .artifact-row-select,
+.studio[data-theme="light"] .artifact-prediction,
+.studio[data-theme="light"] .artifact-model-note,
+.studio[data-theme="light"] .artifact-comparison-result,
+.studio[data-theme="light"] .artifact-note-metadata,
+.studio[data-theme="light"] .artifact-board-empty {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .artifact-card,
+.studio[data-theme="light"] .artifact-text-overlay {
+  background: var(--theme-surface);
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .artifact-card:hover {
+  border-color: var(--theme-strong-border);
+}
+
+.studio[data-theme="light"] .artifact-card.artifact-current {
+  border-color: #876ba0;
+  box-shadow: 0 0 0 1px #876ba024;
+}
+
+.studio[data-theme="light"] .artifact-layout-select select,
+.studio[data-theme="light"] .artifact-text-button.artifact-selected,
+.studio[data-theme="light"] .artifact-overlay-close,
+.studio[data-theme="light"] .artifact-choice-group button.artifact-selected,
+.studio[data-theme="light"] .artifact-prediction button.artifact-selected {
+  background: var(--theme-violet-bg);
+  border-color: #876ba0;
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .artifact-layout-select > svg,
+.studio[data-theme="light"] .artifact-card-kind,
+.studio[data-theme="light"] .artifact-source-button:hover,
+.studio[data-theme="light"] .artifact-summary-line:hover,
+.studio[data-theme="light"] .artifact-text-kicker,
+.studio[data-theme="light"] .artifact-overlay-toolbar,
+.studio[data-theme="light"] .artifact-repeat-symbol {
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .artifact-comparison .artifact-card-kind {
+  color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .artifact-note .artifact-card-kind,
+.studio[data-theme="light"] .artifact-note-mark,
+.studio[data-theme="light"] .artifact-note-label,
+.studio[data-theme="light"] .artifact-note-read {
+  color: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .artifact-note-read:hover {
+  color: var(--theme-text);
+}
+
+.studio[data-theme="light"] .artifact-text-button,
+.studio[data-theme="light"] .artifact-pinned-text,
+.studio[data-theme="light"] .artifact-evidence-tag,
+.studio[data-theme="light"] .artifact-scenario-switch,
+.studio[data-theme="light"] .artifact-row-select select,
+.studio[data-theme="light"] .artifact-prediction button,
+.studio[data-theme="light"] .artifact-ask-button,
+.studio[data-theme="light"] .artifact-board-empty {
+  background: var(--theme-subtle);
+  border-color: var(--theme-border);
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .artifact-text-button:hover,
+.studio[data-theme="light"] .artifact-scenario-switch button:hover,
+.studio[data-theme="light"] .artifact-ask-button:hover {
+  background: var(--theme-hover);
+  border-color: var(--theme-strong-border);
+  color: var(--theme-text);
+}
+
+.studio[data-theme="light"] .artifact-text-evidence,
+.studio[data-theme="light"] .artifact-overlay-toolbar {
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .artifact-text-overlay {
+  border-top-color: #876ba0;
+  box-shadow: 0 -5px 16px #202d291a;
+}
+
+.studio[data-theme="light"] .artifact-overlay-close:hover {
+  background: #e7d9f1;
+}
+
+.studio[data-theme="light"] .artifact-overlay-scroll {
+  scrollbar-color: var(--theme-strong-border) transparent;
+}
+
+.studio[data-theme="light"] .artifact-overlay-hint {
+  background: var(--theme-surface);
+}
+
+.studio[data-theme="light"] .artifact-scenario-switch button,
+.studio[data-theme="light"] .artifact-row-select > svg {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .artifact-input-row,
+.studio[data-theme="light"] .artifact-committed-row,
+.studio[data-theme="light"] .artifact-safe-result,
+.studio[data-theme="light"] .artifact-scenario-switch button.artifact-selected {
+  background: var(--theme-green-bg);
+  border-color: #5b8974;
+  color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .artifact-input-row > svg,
+.studio[data-theme="light"] .artifact-row-number {
+  color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .artifact-invalid-row {
+  background: var(--theme-danger-bg);
+  border-color: #b86b70;
+  color: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .artifact-invalid-row > .artifact-row-number {
+  color: var(--theme-danger);
+}
+
+.studio[data-theme="light"] .artifact-database {
+  background: radial-gradient(ellipse at 50% 20%, #faf6ff, transparent 80%), var(--theme-violet-bg);
+  border-color: #876ba0;
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .artifact-database strong,
+.studio[data-theme="light"] .artifact-database > span {
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .artifact-pipeline {
+  background: var(--theme-border);
+}
+
+.studio[data-theme="light"] .artifact-pipeline i {
+  background: #876ba0;
+}
+
+.studio[data-theme="light"] .artifact-sim-result {
+  background: var(--theme-amber-bg);
+  border-color: #aa7e48;
+  color: var(--theme-amber);
+}
+
+.studio[data-theme="light"] .artifact-sim-result.artifact-safe-result {
+  background: var(--theme-green-bg);
+  border-color: #5b8974;
+  color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .artifact-run-button {
+  background: var(--theme-green);
+  border-color: var(--theme-green);
+  color: var(--theme-surface);
+}
+
+.studio[data-theme="light"] .artifact-run-button:hover {
+  background: #104b35;
+  border-color: #104b35;
+}
+
+.studio[data-theme="light"] .artifact-boundary {
+  background: var(--theme-subtle);
+  border-color: var(--theme-border);
+}
+
+.studio[data-theme="light"] .artifact-boundary :is(span, h4, small) {
+  color: var(--theme-green);
+}
+
+.studio[data-theme="light"] .artifact-boundary p {
+  color: var(--theme-muted);
+}
+
+.studio[data-theme="light"] .artifact-boundary.artifact-idempotent :is(span, h4, small) {
+  color: var(--theme-violet);
+}
+
+.studio[data-theme="light"] .artifact-atomic.artifact-boundary-highlight {
+  background: var(--theme-green-bg);
+  border-color: #5b8974;
+}
+
+.studio[data-theme="light"] .artifact-idempotent.artifact-boundary-highlight {
+  background: var(--theme-violet-bg);
+  border-color: #876ba0;
+}
+
+.studio[data-theme="light"] .artifact-boundary-dots i {
+  background: var(--theme-green-bg);
+  border-color: #5b8974;
+}
+
+.studio[data-theme="light"] .artifact-repeat-symbol span {
+  background: var(--theme-violet-bg);
+  border-color: #876ba0;
+}
+
+.studio[data-theme="light"] .artifact-note-visual {
+  background: linear-gradient(100deg, var(--theme-amber-bg), transparent);
+}
+
+.studio[data-theme="light"] .artifact-text-overlay:focus-visible,
+.studio[data-theme="light"] .artifact-layout-select select:focus-visible {
+  outline-color: var(--theme-violet);
+}

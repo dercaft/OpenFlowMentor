@@ -1,0 +1,14 @@
+node_modules/
+.npm-cache/
+__pycache__/
+/data/
+/dist/
+/app.js
+/vendor/*.production.min.js
+.env
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.db
+*.log
+.DS_Store

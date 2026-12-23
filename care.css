@@ -1,0 +1,273 @@
+.studio[data-reading-mode="care"] {
+  --care-text: 17px;
+  --care-label: 15px;
+  --care-target: 42px;
+  background-image: none;
+  font-size: var(--care-text);
+}
+
+.studio[data-reading-mode="care"] :is(
+  .workspace-controls, .chat-tabs, .answer-actions, .study-notes-toolbar
+) {
+  flex-wrap: wrap;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .view-switch button, .structure-switch button, .dock-switch button,
+  .focus-toggle, .quiet-button, .accent-button, .branch-button,
+  .canvas-action, .canvas-primary, .canvas-row-actions button,
+  .segmented button, .context-selector, .chat-tabs > button:not(.icon-button),
+  .graph-unfold, .answer-sources > button, .evidence-pill
+) {
+  min-height: var(--care-target);
+  font-size: var(--care-label);
+}
+
+.studio[data-reading-mode="care"] :is(
+  .panel-size-button, .graph-navigation button, .canvas-zoom button,
+  .drawer-header .icon-button, .canvas-sidebar-heading .icon-button,
+  .submit-question, .canvas-more-button
+) {
+  width: var(--care-target);
+  height: var(--care-target);
+}
+
+.studio[data-reading-mode="care"] :is(.graph-heading, .chat-header) {
+  min-height: 51px;
+  height: auto;
+  padding-block: 4px;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .panel-heading-title, .chat-title, .tree-picker b, .section-caption,
+  .context-selector b, .parent-strip, .account-form > label,
+  .study-account-name, .study-notes-label, .canvas-shortcut,
+  .canvas-sidebar-heading h2, .canvas-view-status, .canvas-node-editor label,
+  .graph-navigation span, .canvas-zoom output, .floating-title, .graph-status,
+  .context-list > button, .context-node-chips > button, .artifact-overlay-toolbar,
+  .artifact-layout-controls > label, .artifact-layout-select select,
+  .artifact-row-select, .artifact-row-select select, .artifact-model-note
+) {
+  font-size: var(--care-label);
+}
+
+.studio[data-reading-mode="care"] :is(
+  .answer-copy, .new-chat-state > p, .q-node, .cross-reference, .pending-answer,
+  .composer-input-row textarea, .drawer-intro, .drawer pre, .drawer summary,
+  .guide-item p, .context-relation, .account-form input, .account-form textarea,
+  .account-error, .study-note-content, .dialogue-import [aria-live],
+  .canvas-chat-question, .canvas-chat-answer, .canvas-chat-empty, .canvas-chat-progress,
+  .canvas-chat-error, .canvas-chat-input-row textarea, .canvas-node-editor input,
+  .canvas-analysis-card p, .canvas-creation-option span > span,
+  .artifact-full-text, .artifact-summary-line, .artifact-boundary p,
+  .artifact-sim-result
+) {
+  font-size: var(--care-text);
+  line-height: 1.55;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .answer-card h2, .drawer-header h2, .new-chat-state h2, .canvas-title-input,
+  .canvas-empty h2, .canvas-analysis-card h2, .artifact-card-title
+) {
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .study-note h3, .note-editor h3, .guide-item h3, .canvas-creation-option strong
+) {
+  font-size: 19px;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .canvas-shortcut, .tree-menu > button, .q-node, .drawer-content summary,
+  .chat-restore-label, .canvas-chat-input-row button, .floating-actions > button
+) {
+  min-height: var(--care-target);
+}
+
+.studio[data-reading-mode="care"] :is(
+  .canvas-shortcut span, .q-node > span:nth-child(2)
+) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.studio[data-reading-mode="care"] .canvas-shortcut-line {
+  grid-template-columns: minmax(0, 1fr) var(--care-target);
+}
+
+.studio[data-reading-mode="care"] .canvas-chat-turn strong,
+.studio[data-reading-mode="care"] .floating-actions > button,
+.studio[data-reading-mode="care"] .tree-menu > button {
+  font-size: var(--care-label);
+}
+
+.studio[data-reading-mode="care"] .canvas-header {
+  flex-wrap: wrap;
+  padding: 6px 8px;
+}
+
+.studio[data-reading-mode="care"] .canvas-header .canvas-action {
+  font-size: var(--care-label);
+}
+
+.studio[data-reading-mode="care"] .canvas-title-input {
+  flex-basis: 110px;
+}
+
+.studio[data-reading-mode="care"] .canvas-node {
+  font-size: 19px;
+  line-height: 1.22;
+  box-shadow: none;
+}
+
+.studio[data-reading-mode="care"] .canvas-node.is-root {
+  font-size: 21px;
+}
+
+.studio[data-reading-mode="care"] .canvas-node > span:not(.canvas-step-number) {
+  -webkit-line-clamp: 3;
+}
+
+.studio[data-reading-mode="care"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node:is(.is-detail, .is-concept) {
+  font-size: 18px;
+}
+
+.studio[data-reading-mode="care"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node.is-work {
+  padding-block: 8px;
+  font-size: 19px;
+}
+
+.studio[data-reading-mode="care"] .infinite-canvas[data-workflow-graph="horizontal"] .canvas-node:is(.is-detail, .is-concept) > span {
+  -webkit-line-clamp: 2;
+}
+
+.studio[data-reading-mode="care"] .canvas-node > .canvas-step-number {
+  font-size: var(--care-label);
+}
+
+.studio[data-reading-mode="care"] .graph-node-title {
+  font-size: 20px;
+}
+
+.studio[data-reading-mode="care"] .node-attached .graph-node-title {
+  font-size: 18px;
+}
+
+.studio[data-reading-mode="care"] .node-compact .graph-node-title {
+  font-size: 14px;
+}
+
+.studio[data-reading-mode="care"] :is(.graph-node-subtitle, .graph-step-number) {
+  font-size: 13px;
+}
+
+.studio[data-reading-mode="care"] .graph-layer-label {
+  font-size: 16px;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .graph-instruction, .graph-layer-note, .drawer-header .menu-caption
+) {
+  display: none;
+}
+
+.studio[data-reading-mode="care"] :is(
+  .graph-edge:not(:hover, :focus-visible, .is-focused, .is-selected) .graph-edge-label,
+  .graph-attachment:not(:hover, :focus-visible, .is-focused, .is-selected) .graph-attachment-label
+) {
+  opacity: 0;
+}
+
+.studio[data-reading-mode="care"] .graph-grid-background {
+  opacity: 0.55;
+}
+
+.studio[data-reading-mode="care"] .infinite-canvas .canvas-viewport {
+  background-image: none;
+}
+
+.studio[data-reading-mode="care"] .canvas-workspace-shell {
+  position: relative;
+}
+
+.studio[data-reading-mode="care"][data-secondary="collapsed"] {
+  --care-restore-width: 52px;
+}
+
+.studio[data-reading-mode="care"][data-secondary="collapsed"] .panes {
+  grid-template-columns: minmax(0, 1fr) var(--care-restore-width);
+}
+
+.studio[data-reading-mode="care"][data-secondary="collapsed"][data-layout-primary="chat"] .panes {
+  grid-template-columns: var(--care-restore-width) minmax(0, 1fr);
+}
+
+.studio[data-reading-mode="care"] .panel-restore-strip {
+  width: var(--care-restore-width);
+}
+
+.studio[data-reading-mode="care"] :is(
+  .panes, .graph-scene, .chat-panel, .canvas-sidebar
+) {
+  animation: none;
+  transition: none;
+}
+
+@media (max-width: 760px) {
+  .studio[data-reading-mode="care"] .workspace {
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  .studio[data-reading-mode="care"] .workspace-controls {
+    column-gap: 6px;
+    row-gap: 5px;
+  }
+
+  .studio[data-reading-mode="care"] :is(.view-switch button, .structure-switch button) {
+    padding-inline: 8px;
+  }
+
+  .studio[data-reading-mode="care"] .dock-switch {
+    margin-left: 0;
+  }
+
+  .studio[data-reading-mode="care"] .panes {
+    flex-shrink: 0;
+    min-height: 270px;
+  }
+
+  .studio[data-reading-mode="care"][data-secondary="compact"] .panes {
+    min-height: 420px;
+  }
+
+  .studio[data-reading-mode="care"] .drawer {
+    width: 100vw;
+  }
+
+  .studio[data-reading-mode="care"] :is(.drawer-header, .drawer-content) {
+    padding-inline: 16px;
+  }
+
+  .studio[data-reading-mode="care"] .canvas-sidebar {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 20;
+    width: min(290px, 80%);
+    box-shadow: 12px 0 24px #0005;
+  }
+}
+
+@media (max-width: 380px) {
+  .studio[data-reading-mode="care"][data-secondary="compact"]:is(.dock-right, .dock-bottom) .panes {
+    min-height: 490px;
+    grid-template-rows: minmax(225px, 1fr) minmax(245px, 0.55fr);
+  }
+
+  .studio[data-reading-mode="care"][data-secondary="compact"][data-layout-primary="chat"]:is(.dock-right, .dock-bottom) .panes {
+    grid-template-rows: minmax(185px, 0.65fr) minmax(285px, 1fr);
+  }
+}

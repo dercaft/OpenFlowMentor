@@ -1,0 +1,24 @@
+{
+  "name": "flowmentor",
+  "version": "4.0.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "python3 build.py",
+    "check": "tsc --noEmit",
+    "preview": "python3 -m http.server 4174 --bind 127.0.0.1",
+    "test:model": "node --test verify-model.cjs",
+    "test:ui": "node verify-ui.cjs",
+    "test": "npm run check && npm run test:model"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/react": "18.3.27",
+    "@types/react-dom": "18.3.7",
+    "typescript": "5.9.3"
+  }
+}

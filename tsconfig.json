@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "none",
+    "jsx": "react",
+    "lib": [
+      "ES2020",
+      "DOM"
+    ],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": true,
+    "outFile": "app.js",
+    "types": [
+      "react",
+      "react-dom"
+    ]
+  },
+  "files": [
+    "model.ts",
+    "Icons.tsx",
+    "Graph.tsx",
+    "Artifacts.tsx",
+    "canvas-graph.ts",
+    "canvas-library.ts",
+    "Canvases.tsx",
+    "LearningModules.tsx",
+    "App.tsx"
+  ]
+}
