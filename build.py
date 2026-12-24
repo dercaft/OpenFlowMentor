@@ -17,11 +17,11 @@ for package, source, destination in [
     shutil.copyfile(root / 'node_modules' / package / source, vendor / destination)
     shutil.copyfile(root / 'node_modules' / package / 'LICENSE', vendor / (package + '-LICENSE.txt'))
 stylesheets = (
-    'style.css', 'graph.css', 'artifacts.css', 'canvases.css', 'learning-modules.css',
-    'theme.css', 'theme-content.css', 'care.css',
+    'tokens.css', 'style.css', 'graph.css', 'artifacts.css', 'canvases.css', 'learning-modules.css',
+    'care.css', 'navigation.css',
 )
 css = '\n'.join((root / name).read_text(encoding='utf-8') for name in stylesheets)
-html = '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#11151c"><title>用以致学 · 让探索自由生长</title><style>' + css + '</style></head><body><div id="root"></div>'
+html = '<!doctype html>\n<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0f1012"><title>用以致学 · 让探索自由生长</title><style>' + css + '</style></head><body><div id="root"></div>'
 for path in [vendor / 'react.production.min.js', vendor / 'react-dom.production.min.js']:
     html += '<script>' + path.read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'
 html += '<script>const ReactDOMClient=ReactDOM;</script><script>' + (root / 'app.js').read_text(encoding='utf-8').replace('</script', '<\\/script') + '</script>'

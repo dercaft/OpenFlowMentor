@@ -6,6 +6,20 @@ function Glyph({
   size?: number;
 }): React.ReactElement {
   const paths: Record<string, React.ReactNode> = {
+    sidebar: <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></>,
+    menu: <path d="M4 6h16M4 12h12M4 18h16" />,
+    sliders: <><path d="M3 7h4m4 0h10M3 17h10m4 0h4" /><circle cx="9" cy="7" r="2.5" /><circle cx="15" cy="17" r="2.5" /></>,
+    settings: <><path d="M10 3h4l.7 2.2 1.9 1.1 2.3-.5 2 3.5-1.6 1.7v2l1.6 1.7-2 3.5-2.3-.5-1.9 1.1L14 21h-4l-.7-2.2-1.9-1.1-2.3.5-2-3.5L4.7 13v-2L3.1 9.3l2-3.5 2.3.5 1.9-1.1Z" /><circle cx="12" cy="12" r="3.4" /></>,
+    folder: <path d="M3 7V6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18" />,
+    chat: <path d="M6 18v3l5-3h7a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3ZM8 9h8m-8 4h5" />,
+    search: <><circle cx="10.5" cy="10.5" r="6.8" /><path d="m16 16 5 5" /></>,
+    user: <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 7 0 0 1 16 0" /></>,
+    logout: <path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m0-8h11m-4-4 4 4-4 4" />,
+    edit: <path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1Zm10-10 4 4" />,
+    copy: <><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2" /></>,
+    trash: <path d="M3 6h18m-12 0V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7" />,
+    right: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" /></>,
+    bottom: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 14h18" /></>,
     graph: (
       <>
         <rect x="3" y="3" width="6" height="6" rx="1.5" />
@@ -48,6 +62,7 @@ function Glyph({
       </>
     ),
     plus: <path d="M12 5v14M5 12h14" />,
+    minus: <path d="M5 12h14" />,
     moon: <path d="M20.7 14.1A8.8 8.8 0 0 1 9.9 3.3 8.9 8.9 0 1 0 20.7 14.1Z" />,
     sun: (
       <>

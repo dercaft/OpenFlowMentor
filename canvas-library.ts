@@ -220,7 +220,6 @@ function readCanvasBackup(data: Record<string, unknown>): CanvasSnapshot {
 function useCanvasLibrary(account: Account | null, sessionExpired: (account: Account) => void, deepSeekReady: boolean) {
   const [canvases, setCanvases] = React.useState<WorkspaceCanvas[]>([]);
   const [activeId, setActiveId] = React.useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [listError, setListError] = React.useState("");
   const [demoDeleted, setDemoDeleted] = React.useState(false);
@@ -287,7 +286,6 @@ function useCanvasLibrary(account: Account | null, sessionExpired: (account: Acc
   function show(canvas: WorkspaceCanvas) {
     remember(canvas);
     select(canvas.id);
-    setSidebarOpen(true);
   }
 
   async function ensureDemo(recreate: boolean, signal: AbortSignal): Promise<WorkspaceCanvas | undefined> {
@@ -331,7 +329,6 @@ function useCanvasLibrary(account: Account | null, sessionExpired: (account: Acc
       const canvas = await ensureDemo(recreate, signal);
       if (canvas && !signal.aborted && selectionVersion.current === version && byId.current.has(canvas.id)) {
         select(canvas.id);
-        setSidebarOpen(true);
         return canvas;
       }
     } catch (error) {
@@ -393,7 +390,6 @@ function useCanvasLibrary(account: Account | null, sessionExpired: (account: Acc
         } catch {}
         if (preferredId && byId.current.has(preferredId)) {
           select(preferredId);
-          setSidebarOpen(true);
         }
       }
       const demo = await ensureDemo(false, signal);
@@ -629,9 +625,9 @@ function useCanvasLibrary(account: Account | null, sessionExpired: (account: Acc
 
   return {
     canvases, activeId, activeCanvas: canvases.find((canvas) => canvas.id === activeId),
-    sidebarOpen, setSidebarOpen, select, show, create, creating, createError, setCreateError, loadCanvases, loading, listError,
+    select, show, create, creating, createError, setCreateError, loadCanvases, loading, listError,
     openDemo, demoDeleted, restore, storageAvailable,
-    update, save, saveStatus: activeId ? saveStatuses[activeId] : undefined,
+    update, save, saveStatuses, saveStatus: activeId ? saveStatuses[activeId] : undefined,
     sendQuestion, chatStatus: activeId ? chatStatuses[activeId] : undefined,
     regenerateViews, regeneration: activeId ? regenerationStatuses[activeId] : undefined,
     copy, remove, operation, operationError, setOperationError,

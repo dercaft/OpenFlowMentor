@@ -583,7 +583,7 @@ type WorkspaceState = {
   mode: ViewMode;
   topology: Topology;
   knowledgeTopology: Topology;
-  treeExpanded: boolean;
+  treeMinimized: boolean;
   layout: JointLayout;
   pane: Pane;
   autoExpand: boolean;
@@ -618,7 +618,7 @@ function readWorkspace(learning: LearningState, useStorage: boolean): WorkspaceS
     mode: "workflow",
     topology: "graph",
     knowledgeTopology: "graph",
-    treeExpanded: false,
+    treeMinimized: false,
     layout: { primary: "graph", secondary: "collapsed" },
     pane: "graph",
     autoExpand: true,
@@ -670,8 +670,6 @@ function readWorkspace(learning: LearningState, useStorage: boolean): WorkspaceS
       !isTopology(value.topology) ||
       (value.knowledgeTopology !== undefined &&
         !isTopology(value.knowledgeTopology)) ||
-      (value.treeExpanded !== undefined &&
-        typeof value.treeExpanded !== "boolean") ||
       (value.pane !== "graph" && value.pane !== "chat") ||
       typeof value.autoExpand !== "boolean" ||
       typeof value.chatOpen !== "boolean" ||
@@ -703,7 +701,7 @@ function readWorkspace(learning: LearningState, useStorage: boolean): WorkspaceS
       knowledgeTopology: isTopology(value.knowledgeTopology)
         ? value.knowledgeTopology
         : "graph",
-      treeExpanded: value.treeExpanded === true,
+      treeMinimized: value.treeMinimized === true,
       layout: isJointLayout(value.layout)
         ? value.layout
         : legacyPanelLayout(value.pane, value.autoExpand, value.chatOpen),
@@ -723,6 +721,72 @@ function readWorkspace(learning: LearningState, useStorage: boolean): WorkspaceS
   } catch {
     return fallback;
   }
+}
+
+type ProjectView = Pick<WorkspaceState, "mode" | "topology" | "knowledgeTopology" | "autoExpand" | "dock" | "layout" | "treeMinimized">;
+
+function projectViewKey(account: Account | null, id: string) {
+  return `teachme-v4-view-${account?.id ?? "guest"}-${id}`;
+}
+
+function readProjectView(key: string, fallback: ProjectView): ProjectView {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) || "null");
+    if (isRecord(saved) && (saved.mode === "workflow" || saved.mode === "knowledge")
+        && isTopology(saved.topology) && isTopology(saved.knowledgeTopology)
+        && (saved.dock === "right" || saved.dock === "bottom")
+        && typeof saved.autoExpand === "boolean" && isJointLayout(saved.layout)) {
+      const { mode, topology, knowledgeTopology, dock, autoExpand, layout } = saved;
+      return { mode, topology, knowledgeTopology, dock, autoExpand, layout, treeMinimized: saved.treeMinimized === true };
+    }
+  } catch {}
+  return fallback;
+}
+
+const DEFAULT_CANVAS_VIEW: ProjectView = {
+  mode: "workflow", topology: "graph", knowledgeTopology: "graph",
+  autoExpand: true, dock: "right", layout: { primary: "graph", secondary: "compact" }, treeMinimized: false,
+};
+
+function useProjectView(account: Account | null, canvasId: string | undefined, initial: WorkspaceState) {
+  // The guest demo keeps its existing workspace record, including the draft.
+  const [classicView, setClassicView] = React.useState<ProjectView>(() => {
+    const { mode, topology, knowledgeTopology, dock, autoExpand, layout, treeMinimized } = initial;
+    const fallback = { mode, topology, knowledgeTopology, dock, autoExpand, layout, treeMinimized };
+    return account ? readProjectView(projectViewKey(account, "classic"), fallback) : fallback;
+  });
+  const [views, setViews] = React.useState(new Map<string, ProjectView>());
+  const key = projectViewKey(account, canvasId ?? "classic");
+  const saved = React.useMemo(() => canvasId ? readProjectView(key, DEFAULT_CANVAS_VIEW) : null, [key, canvasId]);
+  const view = views.get(key) ?? saved ?? classicView;
+
+  React.useEffect(() => {
+    if (!canvasId && !account) return;
+    try { localStorage.setItem(key, JSON.stringify(view)); } catch {}
+  }, [account, canvasId, key, view]);
+
+  function updateView(changes: Partial<ProjectView>) {
+    if (!canvasId) setClassicView((current) => ({ ...current, ...changes }));
+    else setViews((previous) => new Map(previous).set(key, { ...(previous.get(key) ?? view), ...changes }));
+  }
+
+  function copyView(sourceId: string, destinationId: string) {
+    const sourceKey = projectViewKey(account, sourceId);
+    const source = views.get(sourceKey) ?? readProjectView(sourceKey, DEFAULT_CANVAS_VIEW);
+    setViews((previous) => new Map(previous).set(projectViewKey(account, destinationId), source));
+  }
+
+  function forgetView(id: string) {
+    const removedKey = projectViewKey(account, id);
+    setViews((previous) => {
+      const next = new Map(previous);
+      next.delete(removedKey);
+      return next;
+    });
+    try { localStorage.removeItem(removedKey); } catch {}
+  }
+
+  return { view, classicView, updateView, copyView, forgetView };
 }
 
 type DisplayTheme = "dark" | "light";
@@ -749,7 +813,7 @@ function App(): React.ReactElement {
   React.useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.querySelector('meta[name="theme-color"]')?.setAttribute(
-      "content", theme === "light" ? "#edf0ee" : "#11151c",
+      "content", theme === "light" ? "#f3f2ee" : "#0f1013",
     );
     try {
       localStorage.setItem(DISPLAY_THEME_KEY, theme);
@@ -866,6 +930,12 @@ function StudyWorkspace({
   const classicWorkspace = standaloneClassic || (selectedDemo && !editingDemo);
   const activeCanvas = classicWorkspace ? undefined : canvasLibrary.activeCanvas;
   const workspaceReady = classicWorkspace || !!activeCanvas;
+  const [showTranscript, setShowTranscript] = React.useState(false);
+  const [showAnalysis, setShowAnalysis] = React.useState(false);
+  React.useLayoutEffect(() => {
+    setShowTranscript(false);
+    setShowAnalysis(false);
+  }, [activeCanvas?.id]);
   const canUseCanvasModel = !!account && deepSeekReady;
   const chatCount = classicWorkspace ? learning.trees.length : activeCanvas?.turns?.length ?? 0;
   const canvasChat = canvasLibrary.chatStatus;
@@ -875,9 +945,7 @@ function StudyWorkspace({
   const [canvasPanelTab, setCanvasPanelTab] = React.useState<"chat" | "learning">("chat");
   const [canvasSnapshotToShow, setCanvasSnapshotToShow] = React.useState("");
   const [canvasToDelete, setCanvasToDelete] = React.useState<WorkspaceCanvas | null>(null);
-  const topbarMoreButton = React.useRef<HTMLButtonElement>(null);
-  const topbarMoreId = React.useId();
-  const [topbarMoreOpen, setTopbarMoreOpen] = React.useState(false);
+  const sidebar = useProjectSidebar();
   React.useEffect(() => {
     setCanvasPanelTab("chat"); setCanvasSnapshotToShow(""); setSelectedCanvasAnchorRefs([]);
   }, [activeCanvas?.id]);
@@ -917,22 +985,10 @@ function StudyWorkspace({
     return () => cancelAnimationFrame(frame);
   }, [drawer, activeCanvas?.id, sourceSegmentToReveal]);
   const [initial] = React.useState(() => readWorkspace(learning, !account));
-  const [mode, setMode] = React.useState(initial.mode);
-  const [topology, setTopology] = React.useState(initial.topology);
-  const [knowledgeTopology, setKnowledgeTopology] = React.useState(
-    initial.knowledgeTopology,
-  );
-  const [treeExpanded, setTreeExpanded] = React.useState(initial.treeExpanded);
+  const { view, classicView, updateView, copyView, forgetView } = useProjectView(account, activeCanvas?.id, initial);
+  const { mode, topology, knowledgeTopology, layout, dock, autoExpand, treeMinimized } = view;
   const activeTopology = mode === "workflow" ? topology : knowledgeTopology;
-  const [classicLayout, setClassicLayout] = React.useState(initial.layout);
-  const [canvasLayout, setCanvasLayout] = React.useState<JointLayout>({
-    primary: "graph", secondary: "compact",
-  });
-  const layout = classicWorkspace ? classicLayout : canvasLayout;
-  const setLayout = classicWorkspace ? setClassicLayout : setCanvasLayout;
   const pane = layout.primary;
-  const [autoExpand, setAutoExpand] = React.useState(initial.autoExpand);
-  const [dock, setDock] = React.useState(initial.dock);
   const graphState = panelState(layout, "graph");
   const chatState = panelState(layout, "chat");
   const graphCollapsed = graphState === "collapsed";
@@ -967,6 +1023,14 @@ function StudyWorkspace({
   const onlineRequests = React.useRef(new Map<string, AbortController>());
   const graphRef = React.useRef<HTMLElement>(null);
   const treeViewportRef = React.useRef<HTMLDivElement>(null);
+  const treeToggleRef = React.useRef<HTMLButtonElement>(null);
+  const restoreTreeToggleFocus = React.useRef(false);
+  React.useLayoutEffect(() => {
+    if (restoreTreeToggleFocus.current) {
+      treeToggleRef.current?.focus({ preventScroll: true });
+      restoreTreeToggleFocus.current = false;
+    }
+  }, [treeMinimized]);
   const floatingRef = React.useRef<HTMLDivElement>(null);
   const dialogRef = React.useRef<HTMLElement>(null);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
@@ -1001,7 +1065,7 @@ function StudyWorkspace({
     : treeQuestions.reduce((total, q) => total + q.artifactIds.length, 0);
 
   React.useLayoutEffect(() => {
-    if (chatCollapsed || chatView !== "questions" || preparingRoot) return;
+    if (treeMinimized || chatCollapsed || chatView !== "questions" || preparingRoot) return;
     const viewport = treeViewportRef.current;
     if (!viewport) return;
     const card = Array.from(
@@ -1010,10 +1074,10 @@ function StudyWorkspace({
     if (!card || viewport.clientWidth === 0) return;
     const bounds = viewport.getBoundingClientRect(),
       target = card.getBoundingClientRect();
-    if (target.right > bounds.right - 10)
-      viewport.scrollLeft += target.right - bounds.right + 10;
-    else if (target.left < bounds.left + 10)
+    if (target.left < bounds.left + 10)
       viewport.scrollLeft += target.left - bounds.left - 10;
+    else if (target.right > bounds.right - 10 && target.width < bounds.width - 16)
+      viewport.scrollLeft += target.right - bounds.right + 10;
     if (target.bottom > bounds.bottom - 8)
       viewport.scrollTop += target.bottom - bounds.bottom + 8;
     else if (target.top < bounds.top + 8)
@@ -1022,7 +1086,7 @@ function StudyWorkspace({
     activeId,
     chatView,
     preparingRoot,
-    treeExpanded,
+    treeMinimized,
     chatCollapsed,
     treeQuestions.length,
   ]);
@@ -1039,15 +1103,9 @@ function StudyWorkspace({
     if (account) return;
     const workspace: WorkspaceState = {
       uiVersion: 2,
-      mode,
-      topology,
-      knowledgeTopology,
-      treeExpanded,
-      layout: classicLayout,
-      pane: classicLayout.primary,
-      autoExpand,
-      chatOpen: panelState(classicLayout, "chat") !== "collapsed",
-      dock,
+      ...classicView,
+      pane: classicView.layout.primary,
+      chatOpen: panelState(classicView.layout, "chat") !== "collapsed",
       focus,
       selection,
       anchors,
@@ -1064,13 +1122,7 @@ function StudyWorkspace({
     }
   }, [
     account,
-    mode,
-    topology,
-    knowledgeTopology,
-    treeExpanded,
-    classicLayout,
-    autoExpand,
-    dock,
+    classicView,
     focus,
     selection,
     anchors,
@@ -1095,7 +1147,6 @@ function StudyWorkspace({
         setFloating(null);
         setTreeMenu(false);
         setDrawer(null);
-        setTreeExpanded(false);
         cancelIdle();
       }
     };
@@ -1152,46 +1203,44 @@ function StudyWorkspace({
   }
   function cancelPaneTimer() {
     if (paneTimer.current) clearTimeout(paneTimer.current);
+    paneTimer.current = null;
   }
   function revealPane(next: Pane) {
     cancelPaneTimer();
-    setLayout((previous) =>
-      previous.primary === next
-        ? previous
-        : { primary: next, secondary: "compact" },
-    );
+    if (layout.primary !== next) updateView({ layout: { primary: next, secondary: "compact" } });
   }
   function setPanelState(target: Pane, state: PanelState) {
     cancelPaneTimer();
     cancelIdle();
     setFloating(null);
     setTreeMenu(false);
-    setAutoExpand(false);
-    setLayout(resizePanel(target, state));
+    updateView({ autoExpand: false, layout: resizePanel(target, state) });
   }
   function restorePane(target: Pane) {
     cancelPaneTimer();
     cancelIdle();
     setFloating(null);
-    setAutoExpand(false);
-    setLayout({ primary: target, secondary: "compact" });
+    updateView({ autoExpand: false, layout: { primary: target, secondary: "compact" } });
   }
   function expand(next: Pane) {
     if (autoExpand && layout.secondary === "compact") revealPane(next);
   }
-  function hoverPane(next: Pane) {
-    cancelPaneTimer();
+  // Wait for real pointer movement. Dismissing a popover can expose a pane
+  // under a stationary cursor without a new React pointer-enter event.
+  function hoverPane(next: Pane, event: React.PointerEvent) {
     if (
+      paneTimer.current || pane === next || event.buttons || event.pointerType === "touch" ||
+      (event.target instanceof Element && event.target.closest(".graph-chat-marker")) ||
       !autoExpand ||
       layout.secondary !== "compact" ||
       floating ||
       document.activeElement instanceof HTMLTextAreaElement
     )
       return;
-    paneTimer.current = setTimeout(
-      () => setLayout({ primary: next, secondary: "compact" }),
-      650,
-    );
+    paneTimer.current = setTimeout(() => {
+      paneTimer.current = null;
+      updateView({ layout: { primary: next, secondary: "compact" } });
+    }, 650);
   }
   function scheduleSelection(
     anchors: Anchor[],
@@ -1387,13 +1436,13 @@ function StudyWorkspace({
     if (account && !question.answer) void answerWithDeepSeek(question);
   }
   function setActiveTopology(value: Topology) {
-    if (mode === "workflow") setTopology(value);
-    else setKnowledgeTopology(value);
+    setShowTranscript(false);
+    updateView(mode === "workflow" ? { topology: value } : { knowledgeTopology: value });
     setFloating(null);
     cancelIdle();
   }
   function setChatDock(value: ChatDock) {
-    setDock(value);
+    updateView({ dock: value });
     cancelIdle();
     setFloating(null);
   }
@@ -1426,7 +1475,7 @@ function StudyWorkspace({
       getNode(anchor.id).kind === "work" &&
       !workflowIds(topology).some((id) => id === anchor.id)
     )
-      setTopology(anchor.id === "w8" ? "tree" : "graph");
+      updateView({ topology: anchor.id === "w8" ? "tree" : "graph" });
     const sourceEdge =
       anchor.kind === "edge"
         ? allEdges().find((edge) => edge.id === anchor.id)
@@ -1437,9 +1486,7 @@ function StudyWorkspace({
       ).find((candidate) =>
         knowledgeEdgesFor(candidate).some((edge) => edge.id === sourceEdge.id),
       );
-      if (visibleKnowledgeTopology)
-        setKnowledgeTopology(visibleKnowledgeTopology);
-      setMode("knowledge");
+      updateView({ mode: "knowledge", knowledgeTopology: visibleKnowledgeTopology ?? knowledgeTopology });
     }
     if (
       anchor.kind === "edge" &&
@@ -1452,7 +1499,7 @@ function StudyWorkspace({
       ).find((candidate) =>
         graphEdges(candidate).some((edge) => edge.id === anchor.id),
       );
-      if (visibleTopology) setTopology(visibleTopology);
+      if (visibleTopology) updateView({ topology: visibleTopology });
     }
     setFocus(anchor);
     setSelection([anchor]);
@@ -1579,7 +1626,7 @@ function StudyWorkspace({
   function openCanvasCreation() {
     setImportError("");
     canvasLibrary.setCreateError("");
-    setDrawer("new-canvas");
+    openFromSidebar("new-canvas");
   }
 
   function chooseMarkdownCanvasFile() {
@@ -1606,8 +1653,8 @@ function StudyWorkspace({
 
   function openWorkspaceCanvas(canvas: WorkspaceCanvas) {
     switchClassicWorkspace(false);
+    sidebar.dismiss();
     canvasLibrary.show(canvas);
-    setCanvasLayout({ primary: "graph", secondary: "compact" });
   }
 
   function selectWorkspaceCanvas(id: string) {
@@ -1615,6 +1662,7 @@ function StudyWorkspace({
     if (id !== canvasLibrary.activeId) setEditingDemo(false);
     cancelPaneTimer();
     cancelIdle();
+    sidebar.dismiss();
     canvasLibrary.select(id);
     setFloating(null);
     setTreeMenu(false);
@@ -1623,6 +1671,7 @@ function StudyWorkspace({
   async function copyWorkspaceCanvas(id: string) {
     const canvas = await canvasLibrary.copy(id);
     if (canvas) {
+      copyView(id, canvas.id);
       openWorkspaceCanvas(canvas);
       notify("已创建画布副本");
     }
@@ -1632,6 +1681,7 @@ function StudyWorkspace({
     const canvas = await canvasLibrary.openDemo(true);
     if (canvas) {
       switchClassicWorkspace(false);
+      sidebar.dismiss();
       notify("已恢复 Demo 画布");
     }
   }
@@ -1641,12 +1691,13 @@ function StudyWorkspace({
     if (!canvas) return;
     canvasLibrary.setOperationError("");
     setCanvasToDelete(canvas);
-    setDrawer("delete-canvas");
+    openFromSidebar("delete-canvas");
   }
 
   async function confirmCanvasDeletion() {
     if (!canvasToDelete || !(await canvasLibrary.remove(canvasToDelete.id))) return;
     setDrawer((current) => current === "delete-canvas" ? null : current);
+    forgetView(canvasToDelete.id);
     setCanvasToDelete(null);
     notify("画布已删除");
   }
@@ -2063,11 +2114,48 @@ function StudyWorkspace({
       </aside>
     );
   }
-  const extraActions = [
-    { name: "原始材料", icon: "source", open: () => setDrawer("sources"), disabled: !workspaceReady },
-    { name: "导出探索", icon: "download", open: exportState, disabled: !workspaceReady },
-    { name: "交互说明", icon: "help", open: () => setDrawer("guide") },
-  ];
+  function clearTransientMenus() {
+    cancelIdle();
+    cancelPaneTimer();
+    setFloating(null);
+    setTreeMenu(false);
+  }
+  function openFromSidebar(panel: "account" | "guide" | "new-canvas" | "delete-canvas") {
+    clearTransientMenus();
+    sidebar.dismiss();
+    setDrawer(panel);
+  }
+  const projectTitle = standaloneClassic ? "经典对话树"
+    : selectedDemo && !editingDemo && canvasLibrary.activeCanvas?.title === DEMO_CANVAS_TITLE
+      ? "CSV 批量导入" : canvasLibrary.activeCanvas?.title ?? "项目";
+  const canRegenerate = !!activeCanvas && canUseCanvasModel && hasCanvasViewMaterial(activeCanvas)
+    && !canvasLibrary.blockedIds.has(activeCanvas.id) && !canvasLibrary.saveStatus;
+  const structureLabel = mode === "workflow" ? "工作流结构" : "知识图谱结构";
+  const topologyNames = { sequence: "顺序", tree: "分支树", graph: "关系图" };
+  const treeToggleLabel = treeMinimized ? "展开思考路径" : "最小化思考路径";
+  const treeToggle = (
+    <button
+      type="button"
+      ref={treeToggleRef}
+      className="tree-toggle"
+      aria-label={treeToggleLabel}
+      title={treeToggleLabel}
+      aria-controls="thinking-path"
+      aria-expanded={!treeMinimized}
+      onPointerMove={(event) => {
+        event.stopPropagation();
+        cancelPaneTimer();
+      }}
+      onClick={() => {
+        cancelPaneTimer();
+        restoreTreeToggleFocus.current = true;
+        updateView({ treeMinimized: !treeMinimized });
+      }}
+    >
+      <Glyph name={treeMinimized ? "sidebar" : "minus"} size={15} />
+      <span>{treeMinimized ? "展开思考路径" : "最小化"}</span>
+    </button>
+  );
 
   return (
     <div
@@ -2077,49 +2165,6 @@ function StudyWorkspace({
       data-layout-primary={layout.primary}
       data-secondary={layout.secondary}
     >
-      <header className="topbar">
-        <div className="display-preferences" role="group" aria-label="显示设置">
-          <button type="button" className="display-preference"
-            aria-label="浅色模式" aria-pressed={theme === "light"}
-            title={theme === "light" ? "切换到深色模式" : "切换到浅色模式"}
-            onClick={onToggleTheme}>
-            <Glyph name={theme === "light" ? "sun" : "moon"} size={16} />
-            <span>{theme === "light" ? "浅色" : "深色"}</span>
-          </button>
-          <button type="button" className="display-preference"
-            aria-label="关怀模式" aria-pressed={readingMode === "care"}
-            title={readingMode === "care" ? "切换到正常模式" : "切换到关怀模式"}
-            onClick={() => {
-              setTopbarMoreOpen(false);
-              onToggleReadingMode();
-            }}>
-            <Glyph name="text-size" size={16} />
-            <span>{readingMode === "care" ? "关怀" : "正常"}</span>
-          </button>
-        </div>
-        <div className="brand">
-          <span className="brand-mark">
-            <Glyph name="graph" size={21} />
-          </span>
-          <b>用以致学</b>
-          <span className="version-label">V4</span>
-        </div>
-        <div className="topbar-tools">
-        <button
-          className={`import-button ${importing ? "is-loading" : ""}`}
-          aria-label="导入学习记录"
-          title="导入学习记录或对话（JSON、TXT、Markdown）"
-          disabled={importing}
-          onClick={() => {
-            cancelIdle();
-            setFloating(null);
-            if (dialogueSource) setDrawer("dialogue");
-            else importInputRef.current?.click();
-          }}
-        >
-          <Glyph name={importing ? "reset" : "upload"} size={16} />
-          <span>{importing ? "导入中" : "导入"}</span>
-        </button>
         <input
           ref={importInputRef}
           type="file"
@@ -2136,86 +2181,6 @@ function StudyWorkspace({
           aria-label="选择 Markdown 会话文件"
           onChange={(event) => void importLearningFile(event, true)}
         />
-        <button
-          className="icon-button canvas-shortcuts-entry"
-          title="画布快捷栏"
-          aria-label="画布快捷栏"
-          aria-expanded={canvasLibrary.sidebarOpen}
-          onClick={() => canvasLibrary.setSidebarOpen((open) => !open)}
-        >
-          <Glyph name="tree" size={17} />
-        </button>
-        </div>
-        <span className="project-title">
-          {selectedDemo && !editingDemo ? "CSV 批量导入" : activeCanvas?.title ?? (standaloneClassic ? "经典对话树" : "")}
-        </span>
-        <div className="top-actions">
-          <button
-            className="quiet-button account-entry"
-            aria-label={account ? "学习笔记" : "登录和学习笔记"}
-            title={account ? `学习笔记 · ${account.username}` : "登录和学习笔记"}
-            onClick={() => {
-              setFloating(null);
-              setTreeMenu(false);
-              setDrawer("account");
-            }}
-          >
-            <Glyph name="book" size={16} />
-            <span>{readingMode === "care" ? account ? "笔记" : "登录" : account ? "学习笔记" : "登录 / 笔记"}</span>
-          </button>
-          <button
-            className="quiet-button"
-            aria-label={`我的聊天 ${chatCount}`}
-            disabled={!workspaceReady}
-            onClick={() => {
-              if (classicWorkspace) {
-                setTreeMenu(true);
-                setPreparingRoot(false);
-              }
-              revealPane("chat");
-            }}
-          >
-            <Glyph name="tree" size={16} />
-            <span>{readingMode === "care" ? "聊天" : "我的聊天"}</span>
-            {readingMode === "normal" && <span className="count">{chatCount}</span>}
-          </button>
-          {readingMode === "care" ? (
-            <div className="topbar-more"
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setTopbarMoreOpen(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setTopbarMoreOpen(false);
-                  topbarMoreButton.current?.focus();
-                }
-              }}>
-              <button type="button" ref={topbarMoreButton} className="quiet-button"
-                aria-controls={topbarMoreId} aria-expanded={topbarMoreOpen}
-                onClick={() => setTopbarMoreOpen((open) => !open)}>
-                更多 <Glyph name="chevron" size={16} />
-              </button>
-              <div id={topbarMoreId} className="topbar-more-panel" hidden={!topbarMoreOpen}>
-                {extraActions.map(({ name, icon, open, disabled }) => (
-                  <button type="button" key={name} disabled={disabled}
-                    onClick={() => {
-                      topbarMoreButton.current?.focus();
-                      setTopbarMoreOpen(false);
-                      open();
-                    }}>
-                    <Glyph name={icon} size={17} />
-                    {name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          ) : extraActions.map(({ name, icon, open, disabled }) => (
-            <button type="button" key={name} className="icon-button" title={name} aria-label={name} onClick={open} disabled={disabled}>
-              <Glyph name={icon} size={17} />
-            </button>
-          ))}
-        </div>
-      </header>
       {importError && drawer !== "dialogue" && drawer !== "new-canvas" && (
         <div className="import-error" role="alert">
           <Glyph name="source" size={16} />
@@ -2229,132 +2194,159 @@ function StudyWorkspace({
           </button>
         </div>
       )}
-      <div className={`canvas-workspace-shell${canvasLibrary.sidebarOpen ? " has-canvas-sidebar" : ""}`}>
-        {canvasLibrary.sidebarOpen && (
+      <div className="canvas-workspace-shell">
+        {sidebar.overlay && <div className="sidebar-backdrop" aria-hidden="true" onClick={sidebar.toggle} />}
+        {sidebar.open && (
           <CanvasSidebar
-            canvases={canvasLibrary.canvases}
+            library={canvasLibrary}
             activeId={standaloneClassic ? null : canvasLibrary.activeId}
+            overlay={sidebar.overlay}
             onSelect={selectWorkspaceCanvas}
             onNew={openCanvasCreation}
-            onClose={() => canvasLibrary.setSidebarOpen(false)}
+            onClose={sidebar.toggle}
             onCopy={(id) => void copyWorkspaceCanvas(id)}
             onDelete={requestCanvasDeletion}
-            blockedIds={canvasLibrary.blockedIds}
-            demoDeleted={canvasLibrary.demoDeleted}
             onRestoreDemo={() => void restoreDemoCanvas()}
-            creating={canvasLibrary.creating}
-            loading={canvasLibrary.loading}
             error={(drawer !== "delete-canvas" && canvasLibrary.operationError) || canvasLibrary.listError}
-            onRetry={canvasLibrary.listError && !canvasLibrary.operationError ? () => void canvasLibrary.loadCanvases() : undefined}
+            account={account}
+            onAccount={() => openFromSidebar("account")}
+            onSignOut={async () => {
+              if (!account) return;
+              try { await signOut(account); }
+              catch (problem) {
+                if (problem instanceof RequestError && problem.status === 401) sessionExpired(account);
+                else throw problem;
+              }
+            }}
+            importing={importing}
+            onImport={() => {
+              clearTransientMenus();
+              sidebar.dismiss();
+              if (dialogueSource) setDrawer("dialogue");
+              else importInputRef.current?.click();
+            }}
+            onGuide={() => openFromSidebar("guide")}
+            theme={theme} readingMode={readingMode}
+            onToggleTheme={onToggleTheme} onToggleReadingMode={onToggleReadingMode}
           />
         )}
-      <main className="workspace">
+      <main ref={sidebar.workspace} className="workspace">
+        <header className="topbar">
+          {!sidebar.open && (
+            <button type="button" ref={sidebar.trigger} className="icon-button sidebar-toggle"
+              aria-label="展开侧边栏" title="展开侧边栏" onClick={() => {
+                clearTransientMenus();
+                sidebar.toggle();
+              }}>
+              <Glyph name={sidebar.narrow ? "menu" : "sidebar"} size={19} />
+            </button>
+          )}
+          {activeCanvas ? (
+            <CanvasTitle key={activeCanvas.id} title={activeCanvas.title}
+              locked={canvasLibrary.operation?.id === activeCanvas.id || canvasChat?.status === "pending" || !!canvasLibrary.regeneration?.pending}
+              onRename={(title) => canvasLibrary.update(activeCanvas.id, { title })} />
+          ) : <h1 className="project-title" title={projectTitle}>{projectTitle}</h1>}
+          {selectedDemo && <span className="demo-label">{editingDemo ? "编辑中" : "示例"}</span>}
+          <div className="top-actions">
+            <button type="button" className="project-chats" aria-label={`我的聊天 ${chatCount}`}
+              title="我的聊天" disabled={!workspaceReady} onClick={() => {
+                clearTransientMenus();
+                if (classicWorkspace) {
+                  setTreeMenu(true);
+                  setPreparingRoot(false);
+                } else setCanvasPanelTab("chat");
+                revealPane("chat");
+              }}>
+              <Glyph name="chat" size={17} />
+              <span className="chat-action-label">我的聊天</span><span className="count">{chatCount}</span>
+            </button>
+            <SettingsPopover label="项目设置" icon="sliders" placement="project"
+              disabled={!workspaceReady} onOpen={clearTransientMenus}>
+              {(close) => <>
+                <div className="settings-section">
+                  <h3>主视图</h3>
+                  <div className="view-switch" role="group" aria-label="主视图">
+                    {(["workflow", "knowledge"] as const).map((value) => (
+                      <button type="button" key={value} aria-pressed={mode === value}
+                        className={mode === value ? "selected" : ""} onClick={() => { setShowTranscript(false); updateView({ mode: value }); }}>
+                        <Glyph name={value === "workflow" ? "tree" : "book"} size={15} />
+                        {value === "workflow" ? "工作流为主" : "知识图谱为主"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="settings-section">
+                  <h3>{structureLabel}</h3>
+                  <div className="structure-switch" role="group" aria-label={structureLabel} data-target={mode}>
+                    {(["sequence", "tree", "graph"] as const).map((value) => (
+                      <button type="button" key={value} aria-pressed={activeTopology === value}
+                        className={activeTopology === value ? "selected" : ""} onClick={() => setActiveTopology(value)}>
+                        {topologyNames[value]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="settings-section">
+                  <h3>聊天停靠位置</h3>
+                  <div className="dock-switch" role="group" aria-label="聊天停靠位置">
+                    {(["right", "bottom"] as const).map((value) => (
+                      <button type="button" key={value} aria-pressed={dock === value}
+                        aria-label={value === "right" ? "聊天停靠右侧" : "聊天停靠底部"}
+                        className={dock === value ? "selected" : ""} onClick={() => setChatDock(value)}>
+                        <Glyph name={value} size={16} />{value === "right" ? "右侧" : "底部"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <PreferenceSwitch label="随焦点展开" icon="focus" checked={autoExpand}
+                  onToggle={() => { cancelPaneTimer(); updateView({ autoExpand: !autoExpand }); }} />
+                <div className="project-file-actions">
+                  {activeCanvas && <>
+                    <button type="button" aria-pressed={showTranscript} onClick={() => {
+                      close();
+                      setShowTranscript(!showTranscript);
+                      revealPane("graph");
+                    }}>
+                      <Glyph name="tree" size={16} />会话导图
+                      {showTranscript && <Glyph name="check" size={16} />}
+                    </button>
+                    <button type="button" aria-pressed={showAnalysis} onClick={() => {
+                      close();
+                      setShowAnalysis(!showAnalysis);
+                      revealPane("graph");
+                    }}>
+                      <Glyph name="layers" size={16} />分析结果
+                      {showAnalysis && <Glyph name="check" size={16} />}
+                    </button>
+                    <button type="button" disabled={!canRegenerate}
+                      title={!canUseCanvasModel ? "请登录并连接已启用 DeepSeek 的服务" : !hasCanvasViewMaterial(activeCanvas) ? "请先添加导图或对话" : undefined}
+                      onClick={() => {
+                        close();
+                        setShowTranscript(false);
+                        revealPane("graph");
+                        void canvasLibrary.regenerateViews(activeCanvas.id);
+                      }}>
+                      <Glyph name="reset" size={16} />重新生成工作流和知识图谱
+                    </button>
+                  </>}
+                  {selectedDemo && (
+                    <button type="button" onClick={() => { close(); setEditingDemo(!editingDemo); }}>
+                      <Glyph name={editingDemo ? "graph" : "edit"} size={16} />
+                      {editingDemo ? "返回交互演示" : "编辑 Demo 画布"}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { close(); setDrawer("sources"); }}>
+                    <Glyph name="source" size={16} />原始材料
+                  </button>
+                  <button type="button" onClick={() => { close(); exportState(); }}>
+                    <Glyph name="download" size={16} />导出探索
+                  </button>
+                </div>
+              </>}
+            </SettingsPopover>
+          </div>
+        </header>
         {workspaceReady ? <>
-        <div className="workspace-controls">
-          <div className="view-switch" role="group" aria-label="主视图">
-            <button
-              className={mode === "workflow" ? "active" : ""}
-              onClick={() => {
-                setMode("workflow");
-                setFloating(null);
-                cancelIdle();
-              }}
-            >
-              <Glyph name="tree" size={15} />
-              工作流为主
-            </button>
-            <button
-              className={mode === "knowledge" ? "active knowledge" : ""}
-              onClick={() => {
-                setMode("knowledge");
-                setFloating(null);
-                cancelIdle();
-              }}
-            >
-              <Glyph name="book" size={15} />
-              知识图谱为主
-            </button>
-          </div>
-          <div
-            className="structure-switch"
-            role="group"
-            aria-label={mode === "workflow" ? "工作流结构" : "知识图谱结构"}
-            data-target={mode}
-          >
-            {(["sequence", "tree", "graph"] satisfies Topology[]).map(
-              (value) => (
-                <button
-                  className={activeTopology === value ? "selected" : ""}
-                  aria-pressed={activeTopology === value}
-                  key={value}
-                  onClick={() => {
-                    setActiveTopology(value);
-                  }}
-                >
-                  {value === "sequence"
-                    ? "顺序"
-                    : value === "tree"
-                      ? "分支树"
-                      : "关系图"}
-                </button>
-              ),
-            )}
-          </div>
-          <div className="workspace-control-spacer" />
-          <div className="dock-switch" role="group" aria-label="聊天停靠位置">
-            <span>聊天</span>
-            <button
-              className={dock === "right" ? "selected" : ""}
-              title="聊天停靠右侧"
-              aria-label="聊天停靠右侧"
-              aria-pressed={dock === "right"}
-              onClick={() => setChatDock("right")}
-            >
-              <svg
-                viewBox="0 0 20 20"
-                width="15"
-                height="15"
-                fill="none"
-                stroke="currentColor"
-              >
-                <rect x="2.5" y="3" width="15" height="14" rx="2" />
-                <path d="M12 3v14" />
-              </svg>
-              右侧
-            </button>
-            <button
-              className={dock === "bottom" ? "selected" : ""}
-              title="聊天停靠底部"
-              aria-label="聊天停靠底部"
-              aria-pressed={dock === "bottom"}
-              onClick={() => setChatDock("bottom")}
-            >
-              <svg
-                viewBox="0 0 20 20"
-                width="15"
-                height="15"
-                fill="none"
-                stroke="currentColor"
-              >
-                <rect x="2.5" y="3" width="15" height="14" rx="2" />
-                <path d="M2.5 11h15" />
-              </svg>
-              底部
-            </button>
-          </div>
-          <button
-            className={`focus-toggle ${autoExpand ? "on" : ""}`}
-            aria-label="随焦点展开"
-            aria-pressed={autoExpand}
-            onClick={() => {
-              cancelPaneTimer();
-              setAutoExpand((value) => !value);
-            }}
-          >
-            <Glyph name="focus" size={15} />
-            <span>随焦点展开</span>
-          </button>
-        </div>
         <div className="panes">
           <section
             ref={graphRef}
@@ -2363,7 +2355,10 @@ function StudyWorkspace({
             className={`graph-panel panel ${pane === "graph" ? "focused" : ""}`}
             aria-label="图谱区域"
             onClickCapture={() => expand("graph")}
-            onPointerMove={classicWorkspace ? graphPointerMove : undefined}
+            onPointerMove={(event) => {
+              hoverPane("graph", event);
+              if (classicWorkspace) graphPointerMove(event);
+            }}
             onPointerDownCapture={(event) => {
               if (
                 !floatingRef.current?.contains(
@@ -2374,7 +2369,6 @@ function StudyWorkspace({
                 setFloating(null);
               }
             }}
-            onPointerEnter={() => hoverPane("graph")}
             onPointerLeave={() => {
               cancelIdle();
               cancelPaneTimer();
@@ -2393,19 +2387,9 @@ function StudyWorkspace({
             <div className="panel-heading graph-heading">
               <span className="panel-heading-title">
                 <Glyph name="graph" size={14} />
-                图谱
+                {showTranscript ? "会话导图" : mode === "workflow" ? "工作流" : "知识图谱"}
+                <span className="graph-structure">{showTranscript ? "分支树" : topologyNames[activeTopology]}</span>
               </span>
-              {selectedDemo && (
-                <button className="quiet-button demo-view-toggle" type="button" onClick={() => {
-                  cancelIdle();
-                  cancelPaneTimer();
-                  setFloating(null);
-                  setTreeMenu(false);
-                  setEditingDemo((editing) => !editing);
-                }}>
-                  {editingDemo ? "返回交互演示" : "编辑 Demo 画布"}
-                </button>
-              )}
               {panelButtons("graph")}
             </div>
             {activeCanvas && (
@@ -2426,12 +2410,14 @@ function StudyWorkspace({
                 <InfiniteCanvas
                   key={activeCanvas.id}
                   canvas={activeCanvas}
+                  showTranscript={showTranscript}
+                  setShowTranscript={setShowTranscript}
+                  showAnalysis={showAnalysis}
+                  onCloseAnalysis={() => setShowAnalysis(false)}
                   mode={mode}
                   workflowTopology={topology}
                   knowledgeTopology={knowledgeTopology}
                   onChange={(updates) => canvasLibrary.update(activeCanvas.id, updates)}
-                  onToggleSidebar={() => canvasLibrary.setSidebarOpen((open) => !open)}
-                  sidebarOpen={canvasLibrary.sidebarOpen}
                   mutationLocked={canvasLibrary.operation?.id === activeCanvas.id}
                   chatPending={canvasChat?.status === "pending"}
                   onRegenerate={canUseCanvasModel ? () => void canvasLibrary.regenerateViews(activeCanvas.id) : undefined}
@@ -2524,8 +2510,10 @@ function StudyWorkspace({
             data-panel-state={chatState}
             className={`chat-panel panel ${pane === "chat" ? "focused" : ""}`}
             aria-label="聊天区域"
-            onClickCapture={() => expand("chat")}
-            onPointerEnter={() => hoverPane("chat")}
+            onClickCapture={(event) => {
+              if (!(event.target instanceof Element && event.target.closest(".tree-toggle"))) expand("chat");
+            }}
+            onPointerMove={(event) => hoverPane("chat", event)}
             onPointerLeave={cancelPaneTimer}
           >
             {activeCanvas ? (
@@ -2533,7 +2521,7 @@ function StudyWorkspace({
                 <div className="chat-header">
                   <div className="chat-title">
                     <span className="lavender-text"><Glyph name="tree" size={16} /></span>
-                    <b>{activeCanvas.title}</b>
+                    <b>学习助手</b>
                   </div>
                   {panelButtons("chat")}
                 </div>
@@ -2580,13 +2568,15 @@ function StudyWorkspace({
               </>
             ) : (
               <>
-            <div className="chat-header">
+            <div className="chat-header conversation-header">
               <div className="chat-title">
                 <span className="lavender-text">
                   <Glyph name="tree" size={16} />
                 </span>
                 <button
                   className="tree-picker"
+                  aria-label={`选择聊天：${preparingRoot ? "新聊天" : activeTree?.title || "我的聊天"}`}
+                  title={preparingRoot ? "新聊天" : activeTree?.title || "我的聊天"}
                   onClick={() => setTreeMenu((value) => !value)}
                   aria-expanded={treeMenu}
                 >
@@ -2594,6 +2584,37 @@ function StudyWorkspace({
                     {preparingRoot ? "新聊天" : activeTree?.title || "我的聊天"}
                   </b>
                   <Glyph name="chevron" size={13} />
+                </button>
+              </div>
+              <div className="chat-tabs" role="group" aria-label="聊天视图">
+                <button
+                  className={chatView === "questions" ? "active" : ""}
+                  aria-pressed={chatView === "questions"}
+                  onClick={() => { setTreeMenu(false); setChatView("questions"); }}
+                >
+                  <Glyph name="tree" size={14} />
+                  对话树
+                </button>
+                <button
+                  className={chatView === "artifacts" ? "active" : ""}
+                  aria-pressed={chatView === "artifacts"}
+                  onClick={() => { setTreeMenu(false); setChatView("artifacts"); }}
+                >
+                  <Glyph name="layers" size={14} />
+                  学习产物<span>{artifactCount}</span>
+                </button>
+                <span className="chat-tab-spacer" />
+                <button
+                  className="icon-button"
+                  title="查看当前问题快照"
+                  aria-label="查看当前问题快照"
+                  onClick={() => {
+                    setTreeMenu(false);
+                    setSnapshotView("saved");
+                    setDrawer("context");
+                  }}
+                >
+                  <Glyph name="source" size={14} />
                 </button>
               </div>
               {panelButtons("chat")}
@@ -2633,38 +2654,8 @@ function StudyWorkspace({
                 </div>
               )}
             </div>
-            <div className="chat-tabs">
-              <button
-                className={chatView === "questions" ? "active" : ""}
-                onClick={() => setChatView("questions")}
-              >
-                <Glyph name="tree" size={14} />
-                对话树
-              </button>
-              <button
-                className={chatView === "artifacts" ? "active" : ""}
-                onClick={() => setChatView("artifacts")}
-              >
-                <Glyph name="layers" size={14} />
-                学习产物<span>{artifactCount}</span>
-              </button>
-              <span className="chat-tab-spacer" />
-              <button
-                className="icon-button"
-                title="查看当前问题快照"
-                aria-label="查看当前问题快照"
-                onClick={() => {
-                  setSnapshotView("saved");
-                  setDrawer("context");
-                }}
-              >
-                <Glyph name="source" size={14} />
-              </button>
-            </div>
             <div className="chat-layout">
-              <div
-                className={`chat-scroll ${treeExpanded && chatView === "questions" && !preparingRoot ? "tree-view-maximized" : ""}`}
-              >
+              <div className="chat-scroll">
                 <div
                   className="artifact-view"
                   hidden={chatView !== "artifacts"}
@@ -2722,33 +2713,12 @@ function StudyWorkspace({
                     </div>
                   ) : (
                     <div
-                      className={`chat-content ${treeExpanded ? "tree-maximized" : ""}`}
+                      className={`chat-content ${treeMinimized ? "tree-minimized" : ""}`}
                     >
-                      <div className="tree-area">
+                      <div className="tree-area" id="thinking-path" hidden={treeMinimized}>
                         <div className="section-caption">
                           <span>思考路径</span>
-                          <small>左右滑动查看分支</small>
-                          <button
-                            className="tree-maximize-button"
-                            aria-label={
-                              treeExpanded
-                                ? "还原对话树视图"
-                                : "最大化对话树视图"
-                            }
-                            aria-expanded={treeExpanded}
-                            title={
-                              treeExpanded
-                                ? "还原对话树与回答"
-                                : "在当前内容框内最大化对话树"
-                            }
-                            onClick={() => setTreeExpanded((value) => !value)}
-                          >
-                            <Glyph
-                              name={treeExpanded ? "reset" : "focus"}
-                              size={14}
-                            />
-                            <span>{treeExpanded ? "还原" : "最大化"}</span>
-                          </button>
+                          {!treeMinimized && treeToggle}
                         </div>
                         <div
                           className="tree-viewport"
@@ -2785,7 +2755,6 @@ function StudyWorkspace({
                       {active && (
                         <article
                           className="answer-card"
-                          hidden={treeExpanded}
                           key={active.id}
                           onContextMenu={(event) =>
                             contextEvent(event, {
@@ -2795,6 +2764,7 @@ function StudyWorkspace({
                           }
                         >
                           <div className="answer-kicker">
+                            {treeMinimized && treeToggle}
                             <span className="answer-avatar">
                               <Glyph name="spark" size={15} />
                             </span>
@@ -2894,12 +2864,12 @@ function StudyWorkspace({
           <section className="canvas-workspace-empty" aria-label="画布工作区">
             {canvasLibrary.loading ? <p role="status">正在加载画布…</p> : (
               <>
-                <p>{canvasLibrary.listError ? "暂时无法加载画布。" : "打开画布快捷栏选择一张画布，或创建新的无限画布。"}</p>
+                <p>{canvasLibrary.listError ? "暂时无法加载画布。" : "从侧边栏选择项目，或新建一个项目。"}</p>
                 {(canvasLibrary.listError || canvasLibrary.operationError) && (
                   <p className="account-error" role="alert">{canvasLibrary.operationError || canvasLibrary.listError}</p>
                 )}
                 <div className="study-note-actions">
-                  <button className="accent-button" onClick={openCanvasCreation}>新建无限画布</button>
+                  <button className="accent-button" onClick={openCanvasCreation}>新建项目</button>
                   {canvasLibrary.listError && <button className="quiet-button" onClick={() => void canvasLibrary.loadCanvases()}>重试加载</button>}
                   {canvasLibrary.demoDeleted && (
                     <button className="quiet-button" onClick={() => void restoreDemoCanvas()}>恢复 Demo 画布</button>
@@ -3124,7 +3094,6 @@ function StudyWorkspace({
                         <p>{dialogueAnalysis.canvas.analysis}</p>
                         <button className="quiet-button" onClick={() => {
                           selectWorkspaceCanvas(dialogueAnalysis.canvas.id);
-                          canvasLibrary.setSidebarOpen(true);
                           setDrawer(null);
                         }}>打开生成的思维导图</button>
                       </section>
@@ -3333,10 +3302,11 @@ function StudyWorkspace({
               ) : (
                 <div className="guide-content">
                   {(!classicWorkspace ? [
-                    ["切换图谱", "使用顶部按钮切换工作流和知识图谱，再选择顺序、分支树或关系图。"],
+                    ["切换图谱", "打开右上角的“项目设置”，切换工作流和知识图谱，再选择顺序、分支树或关系图。"],
+                    ["会话与分析", "在“项目设置”中打开会话导图或查看分析结果。点击顶栏中的项目名可以重命名。"],
                     ["编辑与查看全图", "点击节点可重命名、添加分支或删除。拖动空白处平移，滚轮缩放，点击适应画布查看全图。"],
                     ["继续提问", "在聊天区向 DeepSeek 追问，回答会同时更新当前画布。"],
-                    ["调整聊天位置", "使用顶部按钮把聊天停靠到右侧或底部。开启随焦点展开后，悬停或点击面板会切换主区域。"],
+                    ["调整聊天位置", "在“项目设置”中选择聊天停靠位置。开启随焦点展开后，悬停或点击面板会切换主区域。"],
                   ] : [
                     [
                       "先看图谱",
@@ -3352,7 +3322,7 @@ function StudyWorkspace({
                     ],
                     [
                       "聊天放在顺手的位置",
-                      "使用顶部“右侧”和“底部”切换停靠位置。输入框和上下文选择器跟随聊天区移动。关闭聊天会保留草稿。",
+                      "在“项目设置”中选择聊天停靠位置。输入框和上下文选择器跟随聊天区移动。关闭聊天会保留草稿。",
                     ],
                     [
                       "整棵树的学习产物",

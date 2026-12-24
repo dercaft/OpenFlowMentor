@@ -458,12 +458,17 @@ function ArtifactLearningCard({
         >
           {answer}
         </button>
-        <div className="artifact-text-actions">
+        <div
+          className="artifact-text-actions"
+          role="group"
+          aria-label="文字解释阅读方式"
+        >
           <button
             type="button"
             className={`artifact-text-button ${textMode === "overlay" ? "artifact-selected" : ""}`}
             aria-expanded={textMode === "overlay"}
             aria-controls={textId}
+            title="临时展开文字解释，收起后继续交互"
             onClick={() =>
               setTextMode((mode) =>
                 mode === "overlay" ? "collapsed" : "overlay",
@@ -482,6 +487,7 @@ function ArtifactLearningCard({
             aria-expanded={textMode === "pinned"}
             aria-pressed={textMode === "pinned"}
             aria-controls={textId}
+            title="在交互组件上方保留文字解释"
             onClick={() =>
               setTextMode((mode) =>
                 mode === "pinned" ? "collapsed" : "pinned",

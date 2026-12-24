@@ -686,7 +686,7 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
         Math.max(
           330,
           Math.min(
-            720,
+            600,
             (1200 * entry.contentRect.height) / entry.contentRect.width,
           ),
         ),
@@ -988,8 +988,8 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
     }
     const index = knowledgeNodes.findIndex((node) => node.id === id);
     return index < 5
-      ? { x: 160 + index * 220, y: sceneHeight - 78 }
-      : { x: 270 + (index - 5) * 220, y: sceneHeight - 26 };
+      ? { x: 160 + index * 220, y: sceneHeight - 92 }
+      : { x: 270 + (index - 5) * 220, y: sceneHeight - 25 };
   };
   const workHeight = Math.max(64, Math.min(92, (sceneHeight - 170) / 3.5));
   const knowledgeHeight =
@@ -998,7 +998,7 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
       : mode === "knowledge" && knowledgeTopology === "sequence"
         ? Math.min(64, Math.max(36, (sceneHeight - 230) / 2.5))
         : Math.min(64, Math.max(46, (sceneHeight - 150) / 3.5));
-  const attachedHeight = Math.min(44, Math.max(30, sceneHeight * 0.07));
+  const attachedHeight = Math.min(38, Math.max(28, sceneHeight * 0.062));
   const drawEdge = (edge: GraphEdge, compact = false): React.ReactNode => {
     if (edge.kind === "attachment") return null;
     if (
@@ -1026,8 +1026,8 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
       const offset = compact ? 19 : workHeight / 2;
       path = `M ${start.x - 10} ${start.y - offset} C ${start.x - 10} ${loopY}, ${end.x - 10} ${loopY}, ${end.x - 10} ${end.y - offset - 1}`;
       label = {
-        x: (start.x + end.x) / 2,
-        y: compact ? sceneHeight - 110 : loopY + 30,
+        x: compact ? (start.x + end.x) / 2 : Math.min((start.x + end.x) / 2, 605),
+        y: compact ? sceneHeight - 110 : loopY + 34,
       };
     } else if (Math.abs(dx) < 80) {
       const sign = dy >= 0 ? 1 : -1;
@@ -1046,6 +1046,9 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
         x2 = end.x - sign * offset;
       const midpoint = (x1 + x2) / 2;
       path = `M ${x1} ${start.y} C ${midpoint} ${start.y}, ${midpoint} ${end.y}, ${x2} ${end.y}`;
+      if (!compact && edge.kind !== "knowledge" && Math.abs(dy) < 20 && Math.abs(x2 - x1) < 90) {
+        label = { x: midpoint, y: start.y - workHeight / 2 - 14 };
+      }
     }
     return (
       <g
@@ -1439,7 +1442,7 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
               height="24"
               patternUnits="userSpaceOnUse"
             >
-              <circle cx="1" cy="1" r=".8" fill="#34404d" />
+              <circle cx="1" cy="1" r=".8" fill="var(--hair-strong)" />
             </pattern>
             <marker
               id="graph-arrow-work"
@@ -1453,7 +1456,7 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
               <path
                 d="M1 1L8 5L1 9"
                 fill="none"
-                stroke="#bd965f"
+                stroke="var(--work-line)"
                 strokeWidth="1.5"
               />
             </marker>
@@ -1469,7 +1472,7 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
               <path
                 d="M1 1L8 5L1 9"
                 fill="none"
-                stroke="#669e91"
+                stroke="var(--knowledge)"
                 strokeWidth="1.5"
               />
             </marker>
@@ -1485,7 +1488,7 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
               <path
                 d="M1 1L8 5L1 9"
                 fill="none"
-                stroke="#c298d9"
+                stroke="var(--accent)"
                 strokeWidth="1.5"
               />
             </marker>
@@ -1504,12 +1507,12 @@ function GraphCanvas(props: GraphCanvasProps): React.ReactElement {
                 <>
                   <path
                     className="graph-layer-divider"
-                    d={`M64 ${sceneHeight - 133}H${topology === "graph" ? 970 : 1136}`}
+                    d={`M64 ${sceneHeight - 146}H${topology === "graph" ? 970 : 1136}`}
                   />
                   <text
                     className="graph-layer-label"
                     x="64"
-                    y={sceneHeight - 109}
+                    y={sceneHeight - 122}
                   >
                     相关知识{" "}
                   </text>

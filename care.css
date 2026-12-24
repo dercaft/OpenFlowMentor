@@ -7,14 +7,14 @@
 }
 
 .studio[data-reading-mode="care"] :is(
-  .workspace-controls, .chat-tabs, .answer-actions, .study-notes-toolbar
+  .answer-actions, .study-notes-toolbar
 ) {
   flex-wrap: wrap;
 }
 
 .studio[data-reading-mode="care"] :is(
   .view-switch button, .structure-switch button, .dock-switch button,
-  .focus-toggle, .quiet-button, .accent-button, .branch-button,
+  .preference-switch, .quiet-button, .accent-button, .branch-button,
   .canvas-action, .canvas-primary, .canvas-row-actions button,
   .segmented button, .context-selector, .chat-tabs > button:not(.icon-button),
   .graph-unfold, .answer-sources > button, .evidence-pill
@@ -42,7 +42,7 @@
   .panel-heading-title, .chat-title, .tree-picker b, .section-caption,
   .context-selector b, .parent-strip, .account-form > label,
   .study-account-name, .study-notes-label, .canvas-shortcut,
-  .canvas-sidebar-heading h2, .canvas-view-status, .canvas-node-editor label,
+  .project-list-heading h2, .canvas-view-status, .canvas-node-editor label,
   .graph-navigation span, .canvas-zoom output, .floating-title, .graph-status,
   .context-list > button, .context-node-chips > button, .artifact-overlay-toolbar,
   .artifact-layout-controls > label, .artifact-layout-select select,
@@ -94,6 +94,25 @@
   overflow-wrap: anywhere;
 }
 
+.studio[data-reading-mode="care"] .conversation-header {
+  padding-block: 0;
+}
+@container (max-width: 475px) {
+  .studio[data-reading-mode="care"] .chat-tabs > button > span { display: none; }
+  .studio[data-reading-mode="care"] .chat-tabs { gap: 5px; }
+}
+@container (max-width: 390px) {
+  .studio[data-reading-mode="care"] .conversation-header { gap: 4px; padding-inline: 4px; }
+  .studio[data-reading-mode="care"] .chat-tabs > button:not(.icon-button) { padding-inline: 0; }
+  .studio[data-reading-mode="care"] .conversation-header .tree-picker b { display: none; }
+  .studio[data-reading-mode="care"] .conversation-header .tree-picker::before { content: "聊天"; }
+}
+@container (max-width: 348px) {
+  .studio[data-reading-mode="care"] .conversation-header .panel-size-button { width: 34px; }
+  .studio[data-reading-mode="care"] .conversation-header .tree-picker { gap: 0; }
+  .studio[data-reading-mode="care"] .conversation-header .tree-picker::before { content: none; }
+  .studio[data-reading-mode="care"] .conversation-header .tree-picker svg { width: 22px; height: 36px; }
+}
 .studio[data-reading-mode="care"] .canvas-shortcut-line {
   grid-template-columns: minmax(0, 1fr) var(--care-target);
 }
@@ -102,19 +121,6 @@
 .studio[data-reading-mode="care"] .floating-actions > button,
 .studio[data-reading-mode="care"] .tree-menu > button {
   font-size: var(--care-label);
-}
-
-.studio[data-reading-mode="care"] .canvas-header {
-  flex-wrap: wrap;
-  padding: 6px 8px;
-}
-
-.studio[data-reading-mode="care"] .canvas-header .canvas-action {
-  font-size: var(--care-label);
-}
-
-.studio[data-reading-mode="care"] .canvas-title-input {
-  flex-basis: 110px;
 }
 
 .studio[data-reading-mode="care"] .canvas-node {
@@ -218,21 +224,7 @@
 
 @media (max-width: 760px) {
   .studio[data-reading-mode="care"] .workspace {
-    gap: 8px;
     overflow-y: auto;
-  }
-
-  .studio[data-reading-mode="care"] .workspace-controls {
-    column-gap: 6px;
-    row-gap: 5px;
-  }
-
-  .studio[data-reading-mode="care"] :is(.view-switch button, .structure-switch button) {
-    padding-inline: 8px;
-  }
-
-  .studio[data-reading-mode="care"] .dock-switch {
-    margin-left: 0;
   }
 
   .studio[data-reading-mode="care"] .panes {
@@ -252,13 +244,6 @@
     padding-inline: 16px;
   }
 
-  .studio[data-reading-mode="care"] .canvas-sidebar {
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 20;
-    width: min(290px, 80%);
-    box-shadow: 12px 0 24px #0005;
-  }
 }
 
 @media (max-width: 380px) {
@@ -268,6 +253,6 @@
   }
 
   .studio[data-reading-mode="care"][data-secondary="compact"][data-layout-primary="chat"]:is(.dock-right, .dock-bottom) .panes {
-    grid-template-rows: minmax(185px, 0.65fr) minmax(285px, 1fr);
+    grid-template-rows: minmax(126px, 0.35fr) minmax(285px, 1fr);
   }
 }

@@ -19,6 +19,48 @@ const input = page => page.getByRole('textbox', {name:'输入你的问题'});
 const graphNode = (page, id) => page.locator(`[data-node="${id}"]`);
 const graphEdge = (page, id) => page.locator(`[data-edge="${id}"]`);
 
+async function openSidebar(page) {
+  const sidebar = page.locator('#canvas-sidebar');
+  if (!(await sidebar.isVisible())) await page.getByRole('button', {name: '展开侧边栏', exact: true}).click();
+  await expect(sidebar).toBeVisible();
+  return sidebar;
+}
+async function closeSidebar(page) {
+  const sidebar = page.locator('#canvas-sidebar');
+  if (await sidebar.isVisible()) await sidebar.getByRole('button', {name: '收起侧边栏', exact: true}).click();
+  await expect(sidebar).toBeHidden();
+}
+async function clickProjectSetting(page, name) {
+  const trigger = page.getByRole('button', {name: '项目设置', exact: true});
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  await page.locator('.workspace-controls').getByRole('button', {name, exact: true}).click();
+  if (['导出探索', '编辑 Demo 画布', '返回交互演示', '原始材料', '会话导图', '分析结果', '重新生成工作流和知识图谱'].includes(name)) {
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  } else {
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  }
+}
+async function projectSettingAttribute(page, name, attribute) {
+  const trigger = page.getByRole('button', {name: '项目设置', exact: true});
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  const value = await page.locator('.workspace-controls').getByRole('button', {name, exact: true}).getAttribute(attribute);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  return value;
+}
+async function clickGeneralSetting(page, name) {
+  const sidebar = await openSidebar(page);
+  const trigger = sidebar.getByRole('button', {name: '通用设置', exact: true});
+  await trigger.click();
+  await sidebar.getByRole('button', {name, exact: true}).click();
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  if (page.viewportSize().width <= 960) await closeSidebar(page);
+}
+
 async function openClassicWorkspace(context) {
   await context.addInitScript(() => {
     sessionStorage.setItem('teachme-v4-classic-workspace', 'open');
@@ -42,8 +84,7 @@ async function screenshot(page,name) {
   await page.screenshot({path:path.join(__dirname,name),fullPage:true});
 }
 async function freezeLayout(page) {
-  const toggle=page.getByRole('button',{name:'随焦点展开',exact:true});
-  if(await toggle.getAttribute('aria-pressed')==='true')await toggle.click();
+  if(await projectSettingAttribute(page, '随焦点展开', 'aria-pressed')==='true')await clickProjectSetting(page, '随焦点展开');
   await page.waitForTimeout(400);
 }
 async function openSeed(page,id='q2') {
@@ -154,9 +195,11 @@ function markerFixtureWithCount(count) {
 
 async function uploadLearning(page,value,{name='learning-records.json',chooser=false}={}) {
   const file={name,mimeType:'application/json',buffer:Buffer.from(typeof value==='string'?value:JSON.stringify(value),'utf8')};
-  if(chooser){const event=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入学习记录',exact:true}).click();await (await event).setFiles(file);}
+  if(chooser){await openSidebar(page);const event=page.waitForEvent('filechooser');await page.getByRole('button',{name:'导入学习记录',exact:true}).click();await (await event).setFiles(file);}
   else await page.locator('input[type="file"][aria-label="选择学习记录或对话文件"]').setInputFiles(file);
+  await openSidebar(page);
   await expect(page.getByRole('button',{name:'导入学习记录',exact:true})).toBeEnabled();
+  if (page.viewportSize().width <= 960) await closeSidebar(page);
 }
 
 const markerFor=(page,anchor,treeId)=>page.locator(`.graph-chat-marker[data-marker-anchor="${anchor}"][data-tree-id="${treeId}"]`);
@@ -182,7 +225,7 @@ async function clickExpandedMarkerArtwork(page,marker,treeId,button='left') {
 
 async function installMarkerFixture(page,state,overrides={}) {
   const current=await workspace(page);
-  const ui={...current,layout:{primary:'graph',secondary:'collapsed'},mode:'workflow',topology:'graph',knowledgeTopology:'graph',pane:'graph',autoExpand:false,chatOpen:false,dock:'right',focus:null,selection:[],anchors:[],activeId:state.questions[0].id,parentId:null,draft:'',chatView:'questions',preparingRoot:false,treeExpanded:false,...overrides};
+  const ui={...current,layout:{primary:'graph',secondary:'collapsed'},mode:'workflow',topology:'graph',knowledgeTopology:'graph',pane:'graph',autoExpand:false,chatOpen:false,dock:'right',focus:null,selection:[],anchors:[],activeId:state.questions[0].id,parentId:null,draft:'',chatView:'questions',preparingRoot:false,treeMinimized:false,...overrides};
   await page.evaluate(({state,ui,key})=>{localStorage.setItem('teachme-v4',JSON.stringify(state));localStorage.setItem(key,JSON.stringify(ui));},{state,ui,key:WORKSPACE_KEY});
   await page.reload();await page.locator('.graph-svg').waitFor();await page.locator('.topbar').hover();await page.waitForTimeout(350);
 }
@@ -246,7 +289,7 @@ function panelControl(page,name) {
 }
 
 function assertWorkspaceContentPreserved(before,after,label) {
-  for(const key of ['draft','parentId','anchors','activeId','chatView','preparingRoot','mode','topology','knowledgeTopology','treeExpanded'])
+  for(const key of ['draft','parentId','anchors','activeId','chatView','preparingRoot','mode','topology','knowledgeTopology','treeMinimized'])
     assert.deepEqual(after[key],before[key],`${label} preserves ${key}`);
 }
 
@@ -441,21 +484,133 @@ async function mockCanvasApi(context, chatViews = {}, options = {}) {
   });
 }
 
+async function mockSidebarAccount(context) {
+  await mockCanvasApi(context);
+  const user = {id: 17, username: 'sidebar-test'};
+  let signedIn = false;
+  let failLogout = true;
+  await context.route('**/api/notes', route => route.fulfill({json: {notes: []}}));
+  await context.route('**/api/auth/**', async route => {
+    const request = route.request();
+    if (request.url().endsWith('/login') && request.method() === 'POST') signedIn = true;
+    if (request.url().endsWith('/logout') && request.method() === 'POST') {
+      if (request.headers()['x-expected-user-id'] !== String(user.id)) {
+        return route.fulfill({status: 401, json: {error: '账号不一致'}});
+      }
+      if (failLogout) {
+        failLogout = false;
+        return route.fulfill({status: 503, json: {error: '退出失败，请重试'}});
+      }
+      signedIn = false;
+    }
+    return route.fulfill({json: {user: signedIn ? user : null}});
+  });
+}
+
+async function verifySidebarAccount(page) {
+  const sidebar = await openSidebar(page);
+  const login = sidebar.getByRole('button', {name: '登录 / 注册'});
+  await login.click();
+  const form = page.locator('.account-form');
+  await form.getByLabel('用户名').fill('sidebar-test');
+  await form.getByLabel('密码').fill('test-only');
+  await form.getByRole('button', {name: '登录账号'}).click();
+  await expect(page.locator('.study-account-name')).toHaveText('sidebar-test');
+  await page.getByRole('button', {name: '关闭面板'}).click();
+  await sidebar.getByRole('button', {name: '新建项目'}).click();
+  await page.getByRole('button', {name:'新建空白画布'}).click();
+  const privateProject = sidebar.getByRole('button', {name: '未命名画布', exact: true});
+  await expect(privateProject).toBeVisible();
+  const logout = sidebar.getByRole('button', {name: '退出登录'});
+  await logout.click();
+  await expect(sidebar.getByRole('alert')).toHaveText('退出失败，请重试');
+  await expect(privateProject).toBeVisible();
+  await logout.click();
+  await expect(form.getByRole('button', {name: '登录账号'})).toBeVisible();
+  await page.getByRole('button', {name: '关闭面板'}).click();
+  await expect(login).toBeVisible();
+  await expect(privateProject).toHaveCount(0);
+}
+
+async function verifySidebarNavigation(page) {
+  const sidebar = page.locator('#canvas-sidebar');
+  const demo = 'Demo 示意思维导图';
+  await expect(sidebar).toBeVisible();
+  await expect(sidebar.getByRole('searchbox', {name: '搜索项目', exact: true})).toBeVisible();
+  await sidebar.getByRole('button', {name: '新建项目', exact: true}).click();
+  await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
+  const project = sidebar.getByRole('button', {name: '未命名画布', exact: true});
+  await expect(project).toHaveAttribute('aria-current', 'page');
+  const search = sidebar.getByRole('searchbox', {name: '搜索项目', exact: true});
+  await search.fill('不存在的项目名称');
+  await expect(project).toHaveCount(0);
+  await expect(sidebar.getByRole('button', {name: demo, exact: true})).toHaveCount(0);
+  await search.fill('未命名');
+  await expect(project).toBeVisible();
+  await expect(sidebar.getByRole('button', {name: demo, exact: true})).toHaveCount(0);
+  await sidebar.getByRole('button', {name: '更多操作：未命名画布', exact: true}).click();
+  const operations = sidebar.getByRole('group', {name: '项目操作', exact: true});
+  await expect(operations.getByRole('button', {name: '重命名', exact: true})).toBeFocused();
+  await operations.getByRole('button', {name: '重命名', exact: true}).click();
+  const title = sidebar.getByRole('textbox', {name: '项目名称', exact: true});
+  await title.fill('取消的名称');
+  await title.press('Escape');
+  await expect(project).toHaveAttribute('aria-current', 'page');
+  await sidebar.getByRole('button', {name: '更多操作：未命名画布', exact: true}).click();
+  await operations.getByRole('button', {name: '重命名', exact: true}).click();
+  await title.fill('导航回归项目');
+  await title.press('Enter');
+  await search.fill('导航回归');
+  await expect(sidebar.getByRole('button', {name: '导航回归项目', exact: true})).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('textbox', {name: '画布名称', exact: true})).toHaveValue('导航回归项目');
+  await search.fill('');
+  await expect(sidebar.getByRole('button', {name: demo, exact: true})).toBeVisible();
+  await closeSidebar(page);
+  await expect(page.getByRole('button', {name: '展开侧边栏', exact: true})).toBeVisible();
+  await clickProjectSetting(page, '知识图谱为主');
+  await expect(page.locator('.infinite-canvas')).toHaveAttribute('data-canvas-mode', 'knowledge');
+  await expect(page.locator('.topbar').getByRole('button', {name: /^我的聊天/})).toBeVisible();
+  await page.reload();
+  await expect(sidebar).toBeHidden();
+  await expect(page.locator('.infinite-canvas')).toHaveAttribute('data-canvas-mode', 'knowledge');
+  await openSidebar(page);
+  await sidebar.getByRole('button', {name: demo, exact: true}).click();
+  assert.equal(await projectSettingAttribute(page, '工作流为主', 'aria-pressed'), 'true', 'demo retains its own view');
+  await sidebar.getByRole('button', {name: '导航回归项目', exact: true}).click();
+  await expect(page.locator('.infinite-canvas')).toHaveAttribute('data-canvas-mode', 'knowledge');
+  await page.setViewportSize({width: 960, height: 844});
+  await page.reload();
+  await expect(sidebar).toBeHidden();
+  await page.setViewportSize({width: 390, height: 844});
+  await page.reload();
+  await expect(sidebar).toBeHidden();
+  await openSidebar(page);
+  await expect(search).toBeVisible();
+  assert(await page.locator('.infinite-canvas').evaluate(element => Boolean(element.closest('[inert]'))), 'the mobile sidebar makes the workspace inert');
+  await sidebar.getByRole('button', {name: '导航回归项目', exact: true}).click();
+  await expect(sidebar).toBeHidden();
+  assert(await page.locator('.infinite-canvas').evaluate(element => !element.closest('[inert]')), 'selecting a mobile project restores workspace interaction');
+  await openSidebar(page);
+  await sidebar.getByRole('button', {name: '新建项目', exact: true}).click();
+  await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
+  await expect(sidebar).toBeHidden();
+  await expect(page.getByRole('textbox', {name: '画布名称', exact: true})).toHaveValue('未命名画布');
+}
+
 async function verifySharedCanvas(page) {
   const sidebar = page.locator('#canvas-sidebar');
   const graph = page.locator('.infinite-canvas');
   const chat = page.getByRole('region', {name: '画布对话', exact: true});
-  const title = graph.getByRole('textbox', {name: '画布名称'});
+  const title = page.locator('.topbar').getByRole('textbox', {name: '画布名称'});
   const shortcut = name => sidebar.getByRole('button', {name, exact: true});
   const actions = name => sidebar.getByRole('button', {name: `更多操作：${name}`, exact: true});
   const demo = 'Demo 示意思维导图';
   const personal = '未命名画布';
-  const editDemo = page.getByRole('button', {name: '编辑 Demo 画布', exact: true});
-  await editDemo.click();
+  await clickProjectSetting(page, '编辑 Demo 画布');
   await expect(title).toHaveValue(demo);
   const originalMap = graph.locator('.canvas-original-map .graph-svg');
-  await page.getByRole('button', {name: '工作流为主', exact: true}).click();
-  await page.getByRole('button', {name: '关系图', exact: true}).click();
+  await clickProjectSetting(page, '工作流为主');
+  await clickProjectSetting(page, '关系图');
   await expect(originalMap).toBeVisible();
   await expect(originalMap.locator('.graph-layer-label')).toContainText('相关知识');
   await expect(originalMap.locator('[data-node="w4"]')).toHaveClass(/node-failed/);
@@ -469,30 +624,33 @@ async function verifySharedCanvas(page) {
   await expect(graph.getByRole('button', {name: '添加分支', exact: true})).toBeEnabled();
   await graph.getByRole('button', {name: '关闭节点编辑'}).click();
 
-  await page.getByRole('button', {name: '知识图谱为主', exact: true}).click();
-  await page.getByRole('button', {name: '关系图', exact: true}).click();
+  await clickProjectSetting(page, '知识图谱为主');
+  await clickProjectSetting(page, '关系图');
   await expect(originalMap.locator('.graph-layer-label')).toContainText('工作实例');
   await expect(originalMap.locator('[data-edge="k3-k4"] .graph-edge-label')).toHaveText('实现机制');
   await expect(originalMap.locator('[data-node="w1"]')).toHaveClass(/node-compact/);
-  await page.getByRole('button', {name: '分支树', exact: true}).click();
+  await clickProjectSetting(page, '分支树');
   await expect(originalMap.locator('.graph-learning-label')).toContainText('学习分支');
-  await page.getByRole('button', {name: '顺序', exact: true}).click();
+  await clickProjectSetting(page, '顺序');
   await expect(originalMap.locator('.graph-learning-label')).toContainText('建议学习顺序');
   if (!(await sidebar.isVisible())) {
-    await graph.getByRole('button', {name: '切换画布快捷栏'}).click();
+    await openSidebar(page);
   }
   await expect(shortcut(demo)).toHaveAttribute('aria-current', 'page');
-  await sidebar.getByRole('button', {name: '新建无限画布'}).click();
+  await sidebar.getByRole('button', {name: '新建项目'}).click();
   await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
   await expect(title).toHaveValue(personal);
   await expect(originalMap).toHaveCount(0);
-  await expect(graph.getByRole('button', {name: '会话导图', exact: true})).toBeVisible();
-  await expect(graph.getByRole('button', {name: '分析结果', exact: true})).toBeVisible();
-  await expect(graph.getByRole('button', {name: '重新生成工作流和知识图谱'})).toBeDisabled();
+  await page.getByRole('button', {name:'项目设置', exact:true}).click();
+  const settings = page.locator('.workspace-controls');
+  await expect(settings.getByRole('button', {name: '会话导图', exact: true})).toBeVisible();
+  await expect(settings.getByRole('button', {name: '分析结果', exact: true})).toBeVisible();
+  await expect(settings.getByRole('button', {name: '重新生成工作流和知识图谱'})).toBeDisabled();
+  await page.keyboard.press('Escape');
 
   for (const name of [demo, personal]) {
     await shortcut(name).click();
-    if (name === demo) await editDemo.click();
+    if (name === demo) await clickProjectSetting(page, '编辑 Demo 画布');
     await expect(title).toHaveValue(name);
     const question = `继续探索 ${name}`;
     await chat.getByRole('textbox', {name: '输入画布问题'}).fill(question);
@@ -502,17 +660,17 @@ async function verifySharedCanvas(page) {
     await expect(graph.locator('.canvas-node.is-root')).toBeVisible();
 
     for (const [label, value] of [['工作流为主', 'workflow'], ['知识图谱为主', 'knowledge']]) {
-      await page.getByRole('button', {name: label, exact: true}).click();
+      await clickProjectSetting(page, label);
       await expect(graph).toHaveAttribute('data-canvas-mode', value);
       for (const [structure, topology] of [['顺序', 'sequence'], ['分支树', 'tree'], ['关系图', 'graph']]) {
-        await page.getByRole('button', {name: structure, exact: true}).click();
+        await clickProjectSetting(page, structure);
         await expect(graph).toHaveAttribute('data-canvas-topology', topology);
       }
     }
-    await graph.getByRole('button', {name: '会话导图', exact: true}).click();
+    await clickProjectSetting(page, '会话导图');
     await expect(graph).toHaveAttribute('data-canvas-view', 'transcript');
-    await graph.getByRole('button', {name: '会话导图', exact: true}).click();
-    await graph.getByRole('button', {name: '分析结果', exact: true}).click();
+    await clickProjectSetting(page, '会话导图');
+    await clickProjectSetting(page, '分析结果');
     await expect(graph.getByText(`关于 ${name} 的分析结果`)).toBeVisible();
     await graph.getByRole('button', {name: '收起分析结果'}).click();
 
@@ -527,9 +685,9 @@ async function verifySharedCanvas(page) {
     await expect(graph.locator('.canvas-node.is-root')).toHaveText(`已编辑 ${name}`);
     await graph.getByRole('button', {name: '关闭节点编辑'}).click();
 
-    await page.getByRole('button', {name: '聊天停靠底部'}).click();
+    await clickProjectSetting(page, '聊天停靠底部');
     await expect(page.locator('.studio')).toHaveClass(/dock-bottom/);
-    await page.getByRole('button', {name: '聊天停靠右侧'}).click();
+    await clickProjectSetting(page, '聊天停靠右侧');
     await expect(page.locator('.studio')).toHaveClass(/dock-right/);
     await page.getByRole('button', {name: '折叠聊天', exact: true}).click();
     await expect(chat).toBeHidden();
@@ -539,10 +697,9 @@ async function verifySharedCanvas(page) {
       ['浅色模式', 'data-theme', 'light', 'dark'],
       ['关怀模式', 'data-reading-mode', 'care', 'normal'],
     ]) {
-      const toggleSetting = page.getByRole('button', {name: setting, exact: true});
-      await toggleSetting.click();
+      await clickGeneralSetting(page, setting);
       await expect(page.locator('.studio')).toHaveAttribute(attribute, enabled);
-      await toggleSetting.click();
+      await clickGeneralSetting(page, setting);
       await expect(page.locator('.studio')).toHaveAttribute(attribute, disabled);
     }
 
@@ -551,9 +708,10 @@ async function verifySharedCanvas(page) {
     await title.press('Enter');
     await expect(shortcut(renamed)).toHaveAttribute('aria-current', 'page');
     await actions(renamed).click();
-    const copy = sidebar.getByRole('button', {name: 'Copy', exact: true});
-    const remove = sidebar.getByRole('button', {name: 'Delete', exact: true});
-    await expect(copy).toBeFocused();
+    const copy = sidebar.getByRole('button', {name: '复制', exact: true});
+    const remove = sidebar.getByRole('button', {name: '删除', exact: true});
+    await expect(sidebar.getByRole('button', {name: '重命名', exact: true})).toBeFocused();
+    await expect(copy).toBeEnabled();
     await expect(remove).toBeEnabled();
     await copy.click();
     await expect(title).toHaveValue(`${renamed}（副本）`);
@@ -570,7 +728,7 @@ async function verifySharedCanvas(page) {
   await expect(shortcut(demo)).toHaveCount(0);
   await expect(sidebar.getByRole('button', {name: '恢复示例画布'})).toBeVisible();
   await sidebar.getByRole('button', {name: '恢复示例画布'}).click();
-  await editDemo.click();
+  await clickProjectSetting(page, '编辑 Demo 画布');
   await expect(title).toHaveValue(demo);
   await expect(originalMap).toBeVisible();
 }
@@ -579,37 +737,41 @@ async function verifySharedCanvasMobile(page) {
   const graph = page.locator('.infinite-canvas');
   const chat = page.getByRole('region', {name: '画布对话', exact: true});
   const sidebar = page.locator('#canvas-sidebar');
-  const toggle = page.getByRole('button', {name: '画布快捷栏', exact: true});
+  const toggle = page.getByRole('button', {name: '展开侧边栏', exact: true});
   if (!(await sidebar.isVisible())) await toggle.click();
-  await sidebar.getByRole('button', {name: '新建无限画布'}).click();
+  await sidebar.getByRole('button', {name: '新建项目'}).click();
   await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
 
   for (const name of ['Demo 示意思维导图', '未命名画布']) {
+    await openSidebar(page);
     await sidebar.getByRole('button', {name, exact: true}).click();
-    if (name === 'Demo 示意思维导图') await page.getByRole('button', {name: '编辑 Demo 画布', exact: true}).click();
-    await expect(graph.getByRole('textbox', {name: '画布名称'})).toHaveValue(name);
+    await expect(sidebar).toBeHidden();
+    if (name === 'Demo 示意思维导图') await clickProjectSetting(page, '编辑 Demo 画布');
+    await expect(page.locator('.topbar').getByRole('textbox', {name: '画布名称'})).toHaveValue(name);
     await expect(graph.locator('.canvas-original-map .graph-svg')).toHaveCount(name === 'Demo 示意思维导图' ? 1 : 0);
     await expect(graph.getByRole('button', {name: '适合画布'})).toBeVisible();
     await expect(chat.getByRole('textbox', {name: '输入画布问题'})).toBeVisible();
+    await openSidebar(page);
     await sidebar.getByRole('button', {name: `更多操作：${name}`, exact: true}).click();
-    const operations = sidebar.getByRole('group', {name: '画布操作'});
-    await expect(operations.getByRole('button', {name: 'Copy'})).toBeEnabled();
-    await expect(operations.getByRole('button', {name: 'Delete'})).toBeEnabled();
+    const operations = sidebar.getByRole('group', {name: '项目操作'});
+    await expect(operations.getByRole('button', {name: '复制'})).toBeEnabled();
+    await expect(operations.getByRole('button', {name: '删除'})).toBeEnabled();
     await page.keyboard.press('Escape');
     await expect(operations).toHaveCount(0);
+    await closeSidebar(page);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'canvas does not overflow the viewport');
   }
 }
 
 async function verifySelfBuiltLearningWorkbench(page) {
   const sidebar = page.locator('#canvas-sidebar');
-  await page.getByRole('button', {name: '编辑 Demo 画布', exact: true}).click();
+  await clickProjectSetting(page, '编辑 Demo 画布');
   await expect(page.getByRole('tab', {name: '学习能力', exact: true})).toHaveCount(0,
     'the classic Demo keeps its original assistant panel');
   if (!(await sidebar.isVisible())) {
-    await page.locator('.infinite-canvas').getByRole('button', {name: '切换画布快捷栏'}).click();
+    await openSidebar(page);
   }
-  await sidebar.getByRole('button', {name: '新建无限画布', exact: true}).click();
+  await sidebar.getByRole('button', {name: '新建项目', exact: true}).click();
   await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
 
   await expect(page.getByRole('region', {name: '画布对话', exact: true}))
@@ -641,7 +803,9 @@ async function verifyDemoInteraction(page) {
   const chat = page.locator('.chat-panel');
   const workStep = graphNode(page, 'w1');
   await expect(page.locator('.project-title')).toHaveText('CSV 批量导入');
-  await expect(page.getByRole('button', {name: '编辑 Demo 画布', exact: true})).toBeVisible();
+  await page.getByRole('button', {name: '项目设置', exact: true}).click();
+  await expect(page.locator('.workspace-controls').getByRole('button', {name: '编辑 Demo 画布', exact: true})).toBeVisible();
+  await page.keyboard.press('Escape');
   await addGraphContext(page, workStep);
   await expect(chat.locator('.context-chip').getByRole('button', {name: '明确需求', exact: true})).toBeVisible();
   await expect(input(page)).toBeVisible();
@@ -661,9 +825,9 @@ async function verifyDemoInteraction(page) {
   await expect(input(page)).toHaveValue('结合当前实验状态，解释为什么会得到这个结果。');
   await expect(chat.locator('.context-chip.kind-artifact')).toContainText('第 3 行');
 
-  if (!(await sidebar.isVisible())) await page.getByRole('button', {name: '画布快捷栏', exact: true}).click();
+  if (!(await sidebar.isVisible())) await page.getByRole('button', {name: '展开侧边栏', exact: true}).click();
   await expect(demo).toHaveAttribute('aria-current', 'page');
-  await sidebar.getByRole('button', {name: '新建无限画布', exact: true}).click();
+  await sidebar.getByRole('button', {name: '新建项目', exact: true}).click();
   await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
   await expect(page.getByRole('textbox', {name: '画布名称', exact: true})).toHaveValue('未命名画布');
   await expect(chat.getByRole('textbox', {name: '输入画布问题', exact: true})).toBeVisible();
@@ -721,10 +885,10 @@ async function verifyHorizontalCanvas(page) {
     }
   }
 
-  if (!(await sidebar.isVisible())) await button('画布快捷栏').click();
-  await button('新建无限画布').click();
+  if (!(await sidebar.isVisible())) await button('展开侧边栏').click();
+  await button('新建项目').click();
   await button('新建空白画布').click();
-  await expect(graph.getByRole('textbox', {name: '画布名称'})).toHaveValue('未命名画布');
+  await expect(page.locator('.topbar').getByRole('textbox', {name: '画布名称'})).toHaveValue('未命名画布');
   await expect(graph).toHaveAttribute('data-canvas-mode', 'workflow');
   await expect(graph).toHaveAttribute('data-canvas-topology', 'graph');
   await expect(graph).toHaveAttribute('data-workflow-graph', 'horizontal');
@@ -753,12 +917,11 @@ async function verifyHorizontalCanvas(page) {
   await expect(dnsEdge).toHaveClass(/is-related/);
   await expect(graph.locator('.canvas-edge.is-dimmed').first()).toBeVisible();
   const darkKnowledgeColor = await node('DNS').evaluate(element => getComputedStyle(element).backgroundColor);
-  const lightToggle = page.getByRole('button', {name: '浅色模式', exact: true});
-  await lightToggle.click();
+  await clickGeneralSetting(page, '浅色模式');
   await expect(page.locator('.studio')).toHaveAttribute('data-theme', 'light');
   assert.notEqual(await node('DNS').evaluate(element => getComputedStyle(element).backgroundColor), darkKnowledgeColor);
   await expect(dnsEdge).toHaveClass(/is-related/);
-  await lightToggle.click();
+  await clickGeneralSetting(page, '浅色模式');
   await expect(page.locator('.studio')).toHaveAttribute('data-theme', 'dark');
   await page.mouse.move(10, 10);
   await node(WORKFLOW_LABELS[2]).click({modifiers: ['Shift']});
@@ -788,22 +951,22 @@ async function verifyHorizontalCanvas(page) {
   await expect(node('DNS')).toHaveCount(0);
   await expect(graph.locator('.canvas-edge.is-dimmed')).toHaveCount(0);
 
-  await button('知识图谱为主').click();
-  await button('关系图').click();
+  await clickProjectSetting(page, '知识图谱为主');
+  await clickProjectSetting(page, '关系图');
   const [topic, branchA, branchB] = await Promise.all(['网络知识', 'DNS缓存', 'HTTP'].map(position));
   assert(Math.min(branchA.left, branchB.left) < topic.left && topic.right < Math.max(branchA.left, branchB.left),
     'the central concept has branches on both sides');
   await expect(node('Cookie')).toBeVisible();
-  await button('顺序').click();
+  await clickProjectSetting(page, '顺序');
   assertRow(await Promise.all(['网络知识', 'DNS缓存', 'HTTP', '缓存策略'].map(position)));
 
-  await button('会话导图').click();
+  await clickProjectSetting(page, '会话导图');
   const [conversation, discussion, discussionDetail] = await Promise.all(['会话主题', '讨论甲', '讨论甲的细节'].map(position));
   assert(discussion.left > conversation.right && discussionDetail.left > discussion.right, 'the conversation tree grows to the right');
 
   if (process.env.CURVED_WORKFLOW_SCREENSHOT_DIR) {
-    await button('工作流为主').click();
-    await button('关系图').click();
+    await clickProjectSetting(page, '工作流为主');
+    await clickProjectSetting(page, '关系图');
     await panelControl(page, '最大化图谱').click();
     await expect(chat).toBeHidden();
     await expect(node(WORKFLOW_LABELS[0])).toBeInViewport();
@@ -818,8 +981,8 @@ async function verifyHorizontalCanvas(page) {
 async function verifyMobileMixedWorkflow(page) {
   const sidebar = page.locator('#canvas-sidebar');
   const button = name => page.getByRole('button', {name, exact: true});
-  if (!(await sidebar.isVisible())) await button('画布快捷栏').click();
-  await button('新建无限画布').click();
+  if (!(await sidebar.isVisible())) await button('展开侧边栏').click();
+  await button('新建项目').click();
   await button('新建空白画布').click();
   const graph = page.locator('.infinite-canvas');
   const viewport = graph.locator('.canvas-viewport');
@@ -828,7 +991,7 @@ async function verifyMobileMixedWorkflow(page) {
   await chat.getByRole('button', {name: '发送', exact: true}).click();
   await expect(chat.locator('.canvas-chat-answer')).toContainText(LONG_WORKFLOW);
   await panelControl(page, '最大化图谱').click();
-  if (await sidebar.isVisible()) await sidebar.getByRole('button', {name: '收起画布快捷栏'}).click();
+  if (await sidebar.isVisible()) await sidebar.getByRole('button', {name: '收起侧边栏'}).click();
   await expect(chat).toBeHidden();
   await expect(graph).toHaveAttribute('data-workflow-graph', 'horizontal');
   const fit = graph.getByRole('button', {name: '适合画布', exact: true});
@@ -857,8 +1020,8 @@ async function verifyMobileMixedWorkflow(page) {
 
 async function verifyCanvasContextParity(page) {
   const sidebar = page.locator('#canvas-sidebar');
-  if (!(await sidebar.isVisible())) await page.getByRole('button', {name: '画布快捷栏', exact: true}).click();
-  await sidebar.getByRole('button', {name: '新建无限画布', exact: true}).click();
+  if (!(await sidebar.isVisible())) await page.getByRole('button', {name: '展开侧边栏', exact: true}).click();
+  await sidebar.getByRole('button', {name: '新建项目', exact: true}).click();
   await page.getByRole('button', {name: '新建空白画布', exact: true}).click();
   const graph = page.locator('.infinite-canvas');
   const chat = page.getByRole('region', {name: '画布对话', exact: true});
@@ -896,6 +1059,7 @@ async function verifyCanvasContextParity(page) {
 async function verifySessionImportSourceLookup(page) {
   const source = '## User\n事务是什么？\n\n## Assistant\n原子性要求整体提交。';
   const chooseFile = async () => {
+    await openSidebar(page);
     const pendingChooser = page.waitForEvent('filechooser');
     await page.getByRole('button', {name: '导入学习记录', exact: true}).click();
     const chooser = await pendingChooser;
@@ -918,20 +1082,70 @@ async function verifySessionImportSourceLookup(page) {
   const drawer = page.getByRole('dialog', {name: '原始材料', exact: true});
   await expect(drawer.locator('.canvas-source-highlight.is-focused')).toHaveText('原子性要求整体提交。');
   await drawer.getByRole('button', {name: '关闭面板', exact: true}).click();
-  await graph.getByRole('button', {name: '会话导图', exact: true}).click();
+  await clickProjectSetting(page, '会话导图');
   await graph.getByRole('button', {name: '原子性', exact: true}).click();
   await expect(nodeSource).toContainText('原子性要求整体提交。');
+}
+
+async function verifyChatHeaderSingleRow(page) {
+  await openSeed(page, 'q2');
+  const header = page.locator('.chat-header');
+  const picker = header.locator('.tree-picker');
+  const tabs = header.locator('.chat-tabs');
+  const questions = tabs.getByRole('button', {name: '对话树', exact: true});
+  const artifacts = tabs.getByRole('button', {name: /^学习产物/});
+  const snapshot = tabs.getByRole('button', {name: '查看当前问题快照', exact: true});
+  const menu = page.locator('.tree-menu');
+  const title = (await learning(page)).trees[0].title;
+  for (const width of [1600, 390]) {
+    await page.setViewportSize({width, height: width === 390 ? 844 : 1080});
+    if (width === 390) await closeSidebar(page);
+    await expect(header).toBeVisible();
+    const boxes = [];
+    for (const control of [picker, questions, artifacts, snapshot]) {
+      await expect(control).toBeVisible();
+      const box = await control.boundingBox();
+      assert(box && box.x >= 0 && box.x + box.width <= width + 1, `${width}px: each header control fits the viewport`);
+      boxes.push(box);
+    }
+    const centers = boxes.map(box => box.y + box.height / 2);
+    assert(Math.max(...centers) - Math.min(...centers) <= 3, `${width}px: title, views and snapshot share one row`);
+    for (let index = 1; index < boxes.length; index++)
+      assert(boxes[index].x >= boxes[index - 1].x + boxes[index - 1].width - 1, `${width}px: header controls do not overlap`);
+    assert(await header.evaluate(element => element.scrollWidth <= element.clientWidth + 1), `${width}px: the header has no horizontal overflow`);
+    await picker.click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('button').filter({hasText: title}).click();
+    await expect(picker.locator('b')).toHaveText(title);
+    await expect(menu).toHaveCount(0);
+    for (const view of [artifacts, questions]) {
+      await picker.click();
+      await expect(menu).toBeVisible();
+      await view.click();
+      await expect(view).toHaveClass(/active/);
+      await expect(menu).toHaveCount(0);
+      await expect(picker).toHaveAttribute('aria-expanded', 'false');
+    }
+    await snapshot.click();
+    const drawer = page.getByRole('dialog', {name: '上下文范围', exact: true});
+    await expect(drawer).toBeVisible();
+    await expect(drawer.getByRole('button', {name: '已选问题的快照', exact: true})).toHaveClass(/selected/);
+    await drawer.getByRole('button', {name: '关闭面板', exact: true}).click();
+  }
 }
 
 async function main() {
   const chrome=process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   browser=await chromium.launch(fs.existsSync(chrome)?{executablePath:chrome,headless:true}:{headless:true});
   try {
+    await run('聊天标题、视图与快照在桌面和390px保持单行', verifyChatHeaderSingleRow);
+    await run('侧栏登录、退出失败重试与游客项目隔离', verifySidebarAccount, {classic: false, configure: mockSidebarAccount});
+    await run('侧栏搜索、重命名、项目设置与桌面移动端折叠导航', verifySidebarNavigation, {classic: false, configure: mockCanvasApi});
     await run('默认 Demo 追溯上下文、对话树与互动学习产物', verifyDemoInteraction, {
       classic: false, configure: mockCanvasApi,
     });
-    await run('Demo 与自建画布操作一致', verifySharedCanvas, {classic: false, configure: mockCanvasApi});
-    await run('移动端 Demo 与自建画布操作一致', verifySharedCanvasMobile, {
+    await run('Demo 与自建项目操作一致', verifySharedCanvas, {classic: false, configure: mockCanvasApi});
+    await run('移动端 Demo 与自建项目操作一致', verifySharedCanvasMobile, {
       classic: false, configure: mockCanvasApi,
       viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
     });
@@ -975,7 +1189,7 @@ async function main() {
       await strip.click();await expect(input(page)).toBeVisible();
       assert.equal(await input(page).inputValue(),before.draft);assert.equal((await workspace(page)).parentId,'q1');
       assert.deepEqual((await workspace(page)).anchors,before.anchors);
-      await page.getByRole('button',{name:'聊天停靠底部',exact:true}).click();
+      await clickProjectSetting(page, '聊天停靠底部');
       await page.getByRole('button',{name:'最大化图谱',exact:true}).click();await page.waitForTimeout(400);await expect(strip).toBeVisible();
       await strip.click();assert((await page.locator('.studio').getAttribute('class')).includes('dock-bottom'));
       await page.locator('[data-question="q2"]').click();
@@ -1033,7 +1247,7 @@ async function main() {
       const surface=page.locator('[data-workflow-topology][data-knowledge-topology]').first();
       const structures=[['顺序','sequence'],['分支树','tree'],['关系图','graph']];
       for(const [name,topology] of structures) {
-        await page.getByRole('button',{name,exact:true}).click();
+        await clickProjectSetting(page, name);
         await expect(surface).toHaveAttribute('data-workflow-topology',topology);
         await expect(surface).toHaveAttribute('data-knowledge-topology','graph');
         const state=await workspace(page);assert.equal(state.topology,topology);assert.equal(state.knowledgeTopology,'graph');
@@ -1042,11 +1256,11 @@ async function main() {
         assert.equal(await page.locator('[data-edge^="ks-"], [data-edge^="kt-"]').count(),0,'workflow switches do not introduce a derived knowledge organization');
         assert.equal(await page.locator('[data-node^="k"]').count(),9);
       }
-      await page.getByRole('button',{name:'分支树',exact:true}).click();
-      await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();
+      await clickProjectSetting(page, '分支树');
+      await clickProjectSetting(page, '知识图谱为主');
       const positions={};
       for(const [name,topology] of structures) {
-        await page.getByRole('button',{name,exact:true}).click();
+        await clickProjectSetting(page, name);
         await expect(surface).toHaveAttribute('data-workflow-topology','tree');
         await expect(surface).toHaveAttribute('data-knowledge-topology',topology);
         const state=await workspace(page);assert.equal(state.topology,'tree');assert.equal(state.knowledgeTopology,topology);
@@ -1064,29 +1278,29 @@ async function main() {
       }
       assert.notDeepEqual(positions.sequence,positions.tree,'knowledge sequence has a real distinct layout');
       assert.notDeepEqual(positions.tree,positions.graph,'knowledge tree has a real distinct layout');
-      await page.getByRole('button',{name:'工作流为主',exact:true}).click();
-      assert((await page.getByRole('button',{name:'分支树',exact:true}).getAttribute('class')).includes('selected'),'workflow remembers its own selection');
+      await clickProjectSetting(page, '工作流为主');
+      assert.equal(await projectSettingAttribute(page, '分支树', 'aria-pressed'), 'true', 'workflow remembers its own selection');
       await page.getByRole('button',{name:'折叠此处分支',exact:true}).click();assert.equal(await graphNode(page,'w4').count(),0);
       await page.getByRole('button',{name:/展开 5 个后续步骤/}).click();assert.equal(await graphNode(page,'w4').count(),1);
-      await page.getByRole('button',{name:'关系图',exact:true}).click();
+      await clickProjectSetting(page, '关系图');
       await page.getByRole('button',{name:'放大图谱',exact:true}).click();const zoom=await page.locator('.graph-navigation span').innerText();
-      await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();await page.getByRole('button',{name:'工作流为主',exact:true}).click();
+      await clickProjectSetting(page, '知识图谱为主');await clickProjectSetting(page, '工作流为主');
       assert.equal(await page.locator('.graph-navigation span').innerText(),zoom,'camera retained per view');
-      await page.getByRole('button',{name:'分支树',exact:true}).click();await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();
-      await page.getByRole('button',{name:'顺序',exact:true}).click();await page.reload();await surface.waitFor();
+      await clickProjectSetting(page, '分支树');await clickProjectSetting(page, '知识图谱为主');
+      await clickProjectSetting(page, '顺序');await page.reload();await surface.waitFor();
       assert.equal((await workspace(page)).topology,'tree');assert.equal((await workspace(page)).knowledgeTopology,'sequence');
       await expect(surface).toHaveAttribute('data-workflow-topology','tree');await expect(surface).toHaveAttribute('data-knowledge-topology','sequence');
-      await page.getByRole('button',{name:'工作流为主',exact:true}).click();assert((await page.getByRole('button',{name:'分支树',exact:true}).getAttribute('class')).includes('selected'));
-      await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();await freezeLayout(page);
+      await clickProjectSetting(page, '工作流为主');assert.equal(await projectSettingAttribute(page, '分支树', 'aria-pressed'), 'true');
+      await clickProjectSetting(page, '知识图谱为主');await freezeLayout(page);
       const originalQ2=(await learning(page)).questions.find(q=>q.id==='q2');
       for(const [name,knowledgeTopology,id,other] of [['顺序','sequence','ks-k3-k4','分支树'],['分支树','tree','kt-k3-k4','关系图']]) {
-        await page.getByRole('button',{name,exact:true}).click();
+        await clickProjectSetting(page, name);
         await graphClick(page,graphEdge(page,id));assert((await workspace(page)).selection.some(anchor=>anchor.kind==='edge'&&anchor.id===id));
         await graphClick(page,graphEdge(page,id),{button:'right'});await page.getByRole('menuitem',{name:/^创建聊天/}).click();
         await input(page).fill(`围绕建议学习组织 ${id} 发问。`);await page.getByRole('button',{name:'发送问题',exact:true}).click();
         const root=(await learning(page)).questions.at(-1);assert.equal(root.parentId,null);assert.equal(root.snapshot.topology,'tree');assert.equal(root.snapshot.knowledgeTopology,knowledgeTopology);
         assert(root.snapshot.anchors.some(anchor=>anchor.kind==='edge'&&anchor.id===id));assert(root.snapshot.edgeIds.includes(id));
-        await page.getByRole('button',{name:other,exact:true}).click();
+        await clickProjectSetting(page, other);
         await page.locator('.answer-sources').getByRole('button',{name:'数据库事务 · 原子性',exact:true}).click();
         assert.equal((await workspace(page)).knowledgeTopology,knowledgeTopology,'derived source restores its own knowledge organization');
         assert.equal((await workspace(page)).topology,'tree','derived source does not change work topology');assert.equal(await graphEdge(page,id).count(),1);
@@ -1098,7 +1312,7 @@ async function main() {
       await freezeLayout(page);await openSeed(page,'q2');const originalQ2=(await learning(page)).questions.find(q=>q.id==='q2');
       await page.getByRole('button',{name:'从这里追问',exact:true}).click();await input(page).fill('沿 Q2 继续并引用 Q3，再结合图谱中的工作。');
       await addGraphContext(page,graphNode(page,'w9'));await addGraphContext(page,graphEdge(page,'w1-w2'));await addGraphContext(page,graphNode(page,'k6'));
-      await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();await addGraphContext(page,graphEdge(page,'k3-k4'));
+      await clickProjectSetting(page, '知识图谱为主');await addGraphContext(page,graphEdge(page,'k3-k4'));
       await graphClick(page,graphNode(page,'k3'));await addGraphContext(page,graphEdge(page,'w4-k3'));
       await addContext(page,page.locator('[data-question="q3"]'));await addContext(page,page.locator('.answer-copy:visible'));
       const draft=await workspace(page);assert.equal(draft.parentId,'q2','adding sources does not replace parent');
@@ -1115,11 +1329,11 @@ async function main() {
       await clickMarker(page,markerFor(page,'node:k6',root.treeId),'right');await page.getByRole('menuitem',{name:'添加上下文',exact:true}).click();
       assert((await workspace(page)).anchors.some(a=>a.kind==='question'&&a.id===root.id));
       // Hidden work and retry sources must navigate to a topology that displays them.
-      await page.getByRole('button',{name:'工作流为主',exact:true}).click();await page.getByRole('button',{name:'分支树',exact:true}).click();await addGraphContext(page,graphNode(page,'w8'));
-      await page.getByRole('button',{name:'顺序',exact:true}).click();
+      await clickProjectSetting(page, '工作流为主');await clickProjectSetting(page, '分支树');await addGraphContext(page,graphNode(page,'w8'));
+      await clickProjectSetting(page, '顺序');
       await page.locator('.context-chip.kind-node').getByRole('button',{name:'并发边界',exact:true}).click();assert.equal(await graphNode(page,'w8').count(),1);
-      await page.getByRole('button',{name:'关系图',exact:true}).click();await addGraphContext(page,graphEdge(page,'w7-w3'));
-      await page.getByRole('button',{name:'分支树',exact:true}).click();
+      await clickProjectSetting(page, '关系图');await addGraphContext(page,graphEdge(page,'w7-w3'));
+      await clickProjectSetting(page, '分支树');
       await page.locator('.context-chip.kind-edge').getByRole('button',{name:'回归验证 · 首次实现',exact:true}).click();assert.equal(await graphEdge(page,'w7-w3').count(),1);
     });
 
@@ -1127,7 +1341,7 @@ async function main() {
       await freezeLayout(page);await openSeed(page,'q2');await page.getByRole('button',{name:'从这里追问',exact:true}).click();await addContext(page,page.locator('[data-question="q3"]'));
       await input(page).fill('停靠、关闭和刷新后都保留这个草稿。');const original=await workspace(page);
       for(const dock of ['底部','右侧']) {
-        await page.getByRole('button',{name:`聊天停靠${dock}`,exact:true}).click();await page.waitForTimeout(700);
+        await clickProjectSetting(page, `聊天停靠${dock}`);await page.waitForTimeout(700);
         const value=await workspace(page);assert.equal(value.parentId,original.parentId);assert.deepEqual(value.anchors,original.anchors);assert.equal(await input(page).inputValue(),original.draft);
         const composer=await page.locator('.chat-composer:visible').boundingBox(),chat=await page.locator('.chat-panel:visible').boundingBox();
         assert(composer.x>=chat.x&&composer.y>=chat.y&&composer.x+composer.width<=chat.x+chat.width+1&&composer.y+composer.height<=chat.y+chat.height+1,'composer stays inside chat');
@@ -1136,9 +1350,9 @@ async function main() {
       await page.getByRole('button',{name:'折叠聊天',exact:true}).click();assert.equal(await page.locator('.chat-composer:visible').count(),0);
       await page.getByRole('button',{name:/^我的聊天/}).click();await page.keyboard.press('Escape');assert.equal(await input(page).inputValue(),original.draft);assert.equal((await workspace(page)).parentId,'q2');
       await page.reload();await input(page).waitFor();assert.equal(await input(page).inputValue(),original.draft);assert.deepEqual((await workspace(page)).anchors,original.anchors);assert.equal((await workspace(page)).parentId,'q2');
-      await page.getByRole('button',{name:'随焦点展开',exact:true}).click();await page.locator('.chat-header').click();await page.waitForTimeout(700);
+      await clickProjectSetting(page, '随焦点展开');await page.locator('.chat-header').click();await page.waitForTimeout(700);
       const chat=await page.locator('.chat-panel').boundingBox(),graph=await page.locator('.graph-panel').boundingBox();assert(chat.width>graph.width*1.5,'chat expands on focus');await screenshot(page,'preview-chat.png');
-      const promise=page.waitForEvent('download');await page.getByRole('button',{name:'导出探索',exact:true}).click();const download=await promise,stream=await download.createReadStream(),chunks=[];
+      const promise=page.waitForEvent('download');await clickProjectSetting(page, '导出探索');const download=await promise,stream=await download.createReadStream(),chunks=[];
       for await(const chunk of stream)chunks.push(chunk);const exported=JSON.parse(Buffer.concat(chunks).toString());
       assert.equal(exported.synthetic,true);assert.equal(exported.questions.length,5);assert.equal(exported.currentDraft.text,original.draft);assert.equal(exported.currentDraft.parentId,'q2');assert(exported.graph.edges.some(e=>e.kind==='attachment'));assert(exported.currentDraft.snapshot.referenceIds.includes('q3'));
     });
@@ -1185,7 +1399,7 @@ async function main() {
       await page.locator('.chat-scroll').evaluate(element=>{element.scrollTop=0;});
       await screenshot(page,'preview-artifacts.png');await sim.getByRole('button',{name:'基于当前状态提问',exact:true}).click();await page.getByRole('button',{name:'发送问题',exact:true}).click();const question=(await learning(page)).questions.at(-1);assert.equal(question.parentId,'q2');assert(question.snapshot.artifactStates.some(a=>a.id==='simulator'&&a.state.strategy==='batch'&&a.state.invalidAt===3));assert.deepEqual((await learning(page)).questions.find(q=>q.id==='q2'),originalQ2);
       await page.locator('.answer-sources').getByRole('button',{name:/事务实验.*第 3 行/}).click();assert.equal(await sim.getByRole('combobox',{name:'选择无效行',exact:true}).inputValue(),'3');assert.equal(await sim.locator('.artifact-database strong').innerText(),'0');
-      await page.getByRole('button',{name:'工作流为主',exact:true}).click();await graphClick(page,graphNode(page,'w1'),{button:'right'});await page.getByRole('menuitem',{name:/^创建聊天/}).click();await page.getByRole('button',{name:/^学习产物/}).click();assert.equal(await page.locator('.artifact-card:visible').count(),0,'unsent chat has no old artifacts');
+      await clickProjectSetting(page, '工作流为主');await graphClick(page,graphNode(page,'w1'),{button:'right'});await page.getByRole('menuitem',{name:/^创建聊天/}).click();await page.getByRole('button',{name:/^学习产物/}).click();assert.equal(await page.locator('.artifact-card:visible').count(),0,'unsent chat has no old artifacts');
     },{viewport:{width:1600,height:1200}});
 
     await run('对称面板三态、手动优先、停靠恢复与草稿持久',async page=>{
@@ -1210,13 +1424,13 @@ async function main() {
       }
       assert.equal(await page.locator('.graph-navigation span').innerText(),zoom,'collapse and restore retain graph camera');
       await panelControl(page,'最大化聊天').click();await expectPanelLayout(page,'chat','collapsed');
-      await page.getByRole('button',{name:'随焦点展开',exact:true}).click();await page.locator('.graph-restore-strip').hover();await page.waitForTimeout(740);await expectPanelLayout(page,'chat','collapsed');
+      await clickProjectSetting(page, '随焦点展开');await page.locator('.graph-restore-strip').hover();await page.waitForTimeout(740);await expectPanelLayout(page,'chat','collapsed');
       await panelControl(page,'展开图谱').click();await expectPanelLayout(page,'graph','compact');assert.equal((await workspace(page)).autoExpand,false,'restoring a strip is an explicit layout choice');
-      await page.getByRole('button',{name:'随焦点展开',exact:true}).click();await page.locator('.chat-header').hover();await page.waitForTimeout(740);await expectPanelLayout(page,'chat','compact');
+      await clickProjectSetting(page, '随焦点展开');await page.locator('.chat-header').hover();await page.waitForTimeout(740);await expectPanelLayout(page,'chat','compact');
       await page.locator('.graph-heading').hover();await page.waitForTimeout(740);await expectPanelLayout(page,'graph','compact');
       await panelControl(page,'缩小图谱').click();await page.waitForTimeout(740);await expectPanelLayout(page,'chat','compact');assert.equal((await workspace(page)).autoExpand,false,'manual button wins over the region click capture and delayed focus');
       for(const dock of ['右侧','底部']){
-        await page.getByRole('button',{name:`聊天停靠${dock}`,exact:true}).click();await page.waitForTimeout(400);await expectPanelLayout(page,'chat','compact');
+        await clickProjectSetting(page, `聊天停靠${dock}`);await page.waitForTimeout(400);await expectPanelLayout(page,'chat','compact');
         const graph=await page.locator('.graph-panel').boundingBox(),chat=await page.locator('.chat-panel').boundingBox();
         if(dock==='右侧'){assert(graph.x+graph.width<=chat.x+2);assert(chat.width>graph.width,'primary chat is wider than compact graph');}
         else{assert(graph.y+graph.height<=chat.y+2,'bottom dock preserves top/bottom order');assert(chat.height>graph.height,'primary chat is taller than compact graph');}
@@ -1248,9 +1462,9 @@ async function main() {
       assert.equal(mobileHit.tag,'TEXTAREA',`mobile input is not covered by panel controls: ${JSON.stringify({box,hit:mobileHit})}`);
       assert.deepEqual(await learning(page),original,'panel layout never changes learning records');
       for(const dock of ['右侧','底部']){
-        await page.getByRole('button',{name:`聊天停靠${dock}`,exact:true}).click();await panelControl(page,'缩小聊天').click();await expectPanelLayout(page,'graph','compact');await page.waitForTimeout(400);
+        await clickProjectSetting(page, `聊天停靠${dock}`);await panelControl(page,'缩小聊天').click();await expectPanelLayout(page,'graph','compact');await page.waitForTimeout(400);
         await expect(page.locator('.context-selector')).toHaveAttribute('aria-expanded','true');assert.equal(await page.locator('.context-selector-body .context-chip').count(),4);assert.equal((await workspace(page)).parentId,'q2');
-        const exportEvent=page.waitForEvent('download');await page.getByRole('button',{name:'导出探索',exact:true}).click();await exportEvent;await expect(page.locator('.toast')).toBeVisible();
+        const exportEvent=page.waitForEvent('download');await clickProjectSetting(page, '导出探索');await exportEvent;await expect(page.locator('.toast')).toBeVisible();
         const panelBox=await page.locator('.chat-panel').boundingBox(),textBox=await input(page).boundingBox(),send=page.getByRole('button',{name:'发送问题',exact:true}),sendBox=await send.boundingBox();
         for(const [label,bounds] of [['textarea',textBox],['send',sendBox]])assert(bounds.y>=panelBox.y-1&&bounds.y+bounds.height<=panelBox.y+panelBox.height+1&&bounds.y+bounds.height<=844,`${dock} compact panel keeps ${label} inside its visible bounds with four expanded sources and a parent`);
         assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.tagName==='TEXTAREA',{x:textBox.x+textBox.width/2,y:textBox.y+textBox.height/2}),`${dock} compact textarea is truly hittable`);
@@ -1343,7 +1557,7 @@ async function main() {
 
     await run('图谱分树徽章、500 ms 首题预览、层叠导航与导入即时更新',async page=>{
       const state=makeMarkerFixture(),baseUi=await workspace(page);
-      const ui={...baseUi,layout:{primary:'graph',secondary:'collapsed'},mode:'workflow',topology:'graph',knowledgeTopology:'graph',pane:'graph',autoExpand:false,chatOpen:false,dock:'right',focus:null,selection:[],anchors:[],activeId:'marker-a1',parentId:null,draft:'',chatView:'questions',preparingRoot:false,treeExpanded:false};
+      const ui={...baseUi,layout:{primary:'graph',secondary:'collapsed'},mode:'workflow',topology:'graph',knowledgeTopology:'graph',pane:'graph',autoExpand:false,chatOpen:false,dock:'right',focus:null,selection:[],anchors:[],activeId:'marker-a1',parentId:null,draft:'',chatView:'questions',preparingRoot:false,treeMinimized:false};
       await page.evaluate(({state,ui,key})=>{localStorage.setItem('teachme-v4',JSON.stringify(state));localStorage.setItem(key,JSON.stringify(ui));},{state,ui,key:WORKSPACE_KEY});
       await page.reload();await page.locator('.graph-svg').waitFor();await page.waitForTimeout(500);
       const assertTwoGroups=async anchor=>{
@@ -1356,13 +1570,13 @@ async function main() {
       };
       await assertTwoGroups('node:w2');await assertTwoGroups('edge:w1-w2');
       await clickMarker(page,markerFor(page,'edge:w1-w2','marker-A'));assert.equal((await workspace(page)).activeId,'marker-a1','flow-edge badge opens its own tree');
-      await page.waitForTimeout(500);await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();await assertTwoGroups('edge:k3-k4');
+      await page.waitForTimeout(500);await clickProjectSetting(page, '知识图谱为主');await assertTwoGroups('edge:k3-k4');
       await clickMarker(page,markerFor(page,'edge:k3-k4','marker-B'));assert.equal((await workspace(page)).activeId,'marker-b2','knowledge-edge badge opens its first anchored descendant');
       await graphClick(page,graphNode(page,'k3'));await assertTwoGroups('edge:w4-k3');
       await clickMarker(page,markerFor(page,'edge:w4-k3','marker-A'));assert.equal((await workspace(page)).activeId,'marker-a1','attachment badge opens its own tree');
       assert.equal(await page.locator('.graph-chat-marker[data-marker-anchor="node:k6"]').count(),1);
       await expect(markerFor(page,'node:k6','marker-B'),'late source enters at its first referenced descendant').toHaveAttribute('data-entry-question','marker-b2');
-      await page.getByRole('button',{name:'工作流为主',exact:true}).click();
+      await clickProjectSetting(page, '工作流为主');
       const anchor='node:w2',a=markerFor(page,anchor,'marker-A'),b=markerFor(page,anchor,'marker-B'),tooltip=page.getByRole('tooltip');
       const preview=id=>Array.from(state.questions.find(q=>q.id===id).title.replace(/\r\n|\r|\n/g,' ')).slice(0,20).join('');
       await hoverMarker(page,a);await page.waitForTimeout(210);assert.equal(await tooltip.count(),0,'hover under 500ms does not show a preview');
@@ -1418,7 +1632,7 @@ async function main() {
     await run('真实 JSON 文件导入、幂等合并、失败不覆盖与移动端入口',async page=>{
       await freezeLayout(page);await openSeed(page,'q2');await addContext(page,page.locator('[data-question="q3"]'));
       await input(page).fill('导入期间保留草稿、父问题和已经组合的材料。');
-      await page.getByRole('button',{name:'知识图谱为主',exact:true}).click();await page.getByRole('button',{name:'分支树',exact:true}).click();
+      await clickProjectSetting(page, '知识图谱为主');await clickProjectSetting(page, '分支树');
       await page.getByRole('button',{name:/^学习产物/}).click();const beforeUi=await workspace(page),before=await learning(page),incoming=makeImportFixture();
       const accepted = await page.getByLabel('选择学习记录或对话文件').getAttribute('accept');
       for (const extension of ['.json', '.txt', '.md', '.markdown']) {
@@ -1431,7 +1645,7 @@ async function main() {
       for(const key of ['draft','parentId','anchors','activeId','chatView','mode','topology','knowledgeTopology'])assert.deepEqual((await workspace(page))[key],beforeUi[key],`import preserves ${key}`);
       await expect(page.locator('.toast')).toContainText('已导入');await screenshot(page,'preview-import.png');
       await uploadLearning(page,incoming);await expect(page.locator('.toast')).toContainText('已存在');assert.deepEqual(await learning(page),merged,'same file does not duplicate records');
-      const event=page.waitForEvent('download');await page.getByRole('button',{name:'导出探索',exact:true}).click();const download=await event,stream=await download.createReadStream(),chunks=[];
+      const event=page.waitForEvent('download');await clickProjectSetting(page, '导出探索');const download=await event,stream=await download.createReadStream(),chunks=[];
       for await(const chunk of stream)chunks.push(chunk);const exported=JSON.parse(Buffer.concat(chunks).toString('utf8'));
       assert.equal(exported.questions.length,6);await uploadLearning(page,exported,{name:'roundtrip.json'});await expect(page.locator('.toast')).toContainText('已存在');assert.deepEqual(await learning(page),merged,'export/import round trip is idempotent');
       const invalidReference=JSON.parse(JSON.stringify(incoming));invalidReference.questions.find(q=>q.id==='import-demo-root').snapshot.referenceIds.push('missing-question');
@@ -1444,14 +1658,16 @@ async function main() {
       await page.waitForTimeout(3000);await expect(page.getByRole('alert')).toBeVisible();await page.getByRole('button',{name:'关闭导入提示',exact:true}).click();assert.equal(await page.locator('.import-error').count(),0);
       await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'mobile import button does not overflow page');
-      const button=await page.getByRole('button',{name:'导入学习记录',exact:true}).boundingBox();assert(button.x>=0&&button.x+button.width<=390,'mobile import entry stays inside the top bar');
+      await openSidebar(page);
+      const button=await page.getByRole('button',{name:'导入学习记录',exact:true}).boundingBox();assert(button.x>=0&&button.x+button.width<=390,'mobile import entry stays inside the sidebar viewport');
+      await closeSidebar(page);
     });
 
-    await run('深层对话树横向滚动、叶子追问、内容区最大化与移动端',async page=>{
+    await run('深层思考路径横向滚动、叶子追问、收起恢复与移动端',async page=>{
       const state=makeDeepLearningState(30),leafId='deep-30';
       const oldSnapshots=Object.fromEntries(state.questions.map(question=>[question.id,JSON.stringify(question.snapshot)]));
       const initial=await workspace(page);
-      const ui={...initial,layout:{primary:'chat',secondary:'compact'},mode:'workflow',topology:'graph',knowledgeTopology:'graph',pane:'chat',autoExpand:false,chatOpen:true,dock:'right',focus:null,selection:[],anchors:[],activeId:leafId,parentId:leafId,draft:'',chatView:'questions',preparingRoot:false,treeExpanded:false};
+      const ui={...initial,layout:{primary:'chat',secondary:'compact'},mode:'workflow',topology:'graph',knowledgeTopology:'graph',pane:'chat',autoExpand:false,chatOpen:true,dock:'right',focus:null,selection:[],anchors:[],activeId:leafId,parentId:leafId,draft:'',chatView:'questions',preparingRoot:false,treeMinimized:false};
       await page.evaluate(({state,ui,key})=>{localStorage.setItem('teachme-v4',JSON.stringify(state));localStorage.setItem(key,JSON.stringify(ui));},{state,ui,key:WORKSPACE_KEY});
       await page.reload();const viewport=page.getByRole('region',{name:'对话树，可左右滚动',exact:true});await expect(viewport).toBeVisible();
       assert.equal((await learning(page)).questions.length,35,'deep tree comes from real validated learning state');
@@ -1466,32 +1682,109 @@ async function main() {
       for(const previous of state.questions)assert.equal(JSON.stringify(after.questions.find(q=>q.id===previous.id).snapshot),oldSnapshots[previous.id],`${previous.id} snapshot stays unchanged`);
       const newLeaf=page.locator(`[data-question="${child.id}"]`);await newLeaf.scrollIntoViewIfNeeded();assert((await newLeaf.boundingBox()).width>=230);
       await screenshot(page,'preview-deep-tree.png');
-      const maximize=page.getByRole('button',{name:'最大化对话树视图',exact:true});await maximize.scrollIntoViewIfNeeded();
-      const normalBounds=await chromeBounds(page);assert.equal(await page.locator('.answer-card:visible').count(),1);
-      await maximize.click();await page.waitForTimeout(450);assert.equal(await page.locator('.answer-card:visible').count(),0,'tree max hides the answer only in the scroll content');
-      assert.equal((await workspace(page)).treeExpanded,true);assertChromeBoundsUnchanged(normalBounds,await chromeBounds(page),'maximizing tree');
-      await expect(page.getByRole('button',{name:'还原对话树视图',exact:true})).toBeVisible();await screenshot(page,'preview-tree-maximized.png');
-      await page.reload();await expect(page.getByRole('button',{name:'还原对话树视图',exact:true})).toBeVisible();assert.equal((await workspace(page)).treeExpanded,true,'maximized tree preference survives reload');
-      assert.equal(await page.locator('.answer-card:visible').count(),0);await page.waitForTimeout(500);const maximizedBounds=await chromeBounds(page);
-      await page.getByRole('button',{name:'还原对话树视图',exact:true}).click();await page.waitForTimeout(350);await expect(page.locator('.answer-card:visible')).toBeVisible();assert.equal((await workspace(page)).treeExpanded,false);
-      assertChromeBoundsUnchanged(maximizedBounds,await chromeBounds(page),'restoring tree');
-      await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'聊天停靠底部',exact:true}).click();await page.waitForTimeout(500);
+      const answer = page.locator('.answer-card:visible');
+      const minimize = page.getByRole('button', {name: '最小化思考路径', exact: true});
+      const expand = page.getByRole('button', {name: '展开思考路径', exact: true});
+      await input(page).fill('切换思考路径时保留的草稿。');
+      const answerContent = () => answer.locator('.answer-kicker > :not(.tree-toggle), :scope > :not(.answer-kicker)').allInnerTexts();
+      const savedUi = await workspace(page), savedAnswer = await answerContent();
+      async function assertAnswerAndDraftUnchanged(label, expectedUi = savedUi, expectedAnswer = savedAnswer) {
+        await expect(answer).toBeVisible();
+        assert.deepEqual(await answerContent(), expectedAnswer, `${label}: answer stays unchanged`);
+        assert.equal(await input(page).inputValue(), expectedUi.draft, `${label}: draft stays unchanged`);
+        const current = await workspace(page);
+        for (const key of ['activeId', 'parentId', 'draft', 'anchors'])
+          assert.deepEqual(current[key], expectedUi[key], `${label}: ${key} stays unchanged`);
+      }
+      // Historical treeExpanded records must not hide the selected answer.
+      await page.evaluate(key => {
+        const record = JSON.parse(localStorage.getItem(key));
+        delete record.treeMinimized;
+        record.treeExpanded = true;
+        localStorage.setItem(key, JSON.stringify(record));
+      }, WORKSPACE_KEY);
+      await page.reload();
+      await expect(viewport).toBeVisible();
+      await expect(minimize).toHaveAttribute('aria-expanded', 'true');
+      assert.equal((await workspace(page)).treeMinimized, false, 'legacy treeExpanded defaults to an expanded thinking path');
+      await assertAnswerAndDraftUnchanged('legacy treeExpanded compatibility');
+      await minimize.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(350);
+      const normalBounds = await chromeBounds(page), normalAnswer = await answer.boundingBox();
+      const desktopTree = await page.locator('.tree-area').boundingBox();
+      assert(desktopTree.x + desktopTree.width <= normalAnswer.x + 2, 'desktop thinking path appears beside the answer');
+      await minimize.press('Enter');
+      await expect(expand).toBeFocused();
+      await expect(page.locator('.tree-viewport')).toBeHidden();
+      await expect(expand).toHaveAttribute('aria-expanded', 'false');
+      await page.waitForTimeout(350);
+      const wideAnswer = await answer.boundingBox(), content = await page.locator('.chat-content').boundingBox();
+      assert(wideAnswer.width > normalAnswer.width + 100, 'minimizing the thinking path makes the answer wider');
+      assert(wideAnswer.width >= content.width * .9, 'the answer uses the available content width');
+      assert.equal((await workspace(page)).treeMinimized, true);
+      assertChromeBoundsUnchanged(normalBounds, await chromeBounds(page), 'minimizing thinking path');
+      await assertAnswerAndDraftUnchanged('minimizing thinking path');
+      await screenshot(page, 'preview-tree-minimized.png');
+      await page.reload();
+      await expect(expand).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.locator('.tree-viewport')).toBeHidden();
+      assert.equal((await workspace(page)).treeMinimized, true, 'minimized thinking path survives reload');
+      await assertAnswerAndDraftUnchanged('reloading minimized thinking path');
+      await page.waitForTimeout(350);
+      const minimizedBounds = await chromeBounds(page);
+      await expand.press('Space');
+      await expect(minimize).toBeFocused();
+      await expect(viewport).toBeVisible();
+      await expect(minimize).toHaveAttribute('aria-expanded', 'true');
+      await page.waitForTimeout(350);
+      assert.equal((await workspace(page)).treeMinimized, false);
+      assertChromeBoundsUnchanged(minimizedBounds, await chromeBounds(page), 'expanding thinking path');
+      await assertAnswerAndDraftUnchanged('expanding thinking path');
+      assert(Math.abs((await answer.boundingBox()).width - normalAnswer.width) <= 2, 'expanding restores the answer width');
+      await page.reload();
+      await expect(viewport).toBeVisible();
+      assert.equal((await workspace(page)).treeMinimized, false, 'expanded thinking path survives reload');
+      await assertAnswerAndDraftUnchanged('reloading expanded thinking path');
+      await expect(page.getByRole('button', {name: '最大化对话树视图', exact: true})).toHaveCount(0);
+      await expect(page.getByRole('button', {name: '还原对话树视图', exact: true})).toHaveCount(0);
+      await page.setViewportSize({width:390,height:844});await clickProjectSetting(page, '聊天停靠底部');await page.waitForTimeout(500);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'deep mobile tree does not widen the page');
       assert(await viewport.evaluate(element=>element.scrollWidth>element.clientWidth+20),'mobile keeps the overflow inside the tree viewport');
       await viewport.evaluate(element=>{element.scrollLeft=element.scrollWidth-element.clientWidth;});await newLeaf.scrollIntoViewIfNeeded();
       assert((await newLeaf.boundingBox()).width>=230,'mobile deep leaf stays readable');
       await newLeaf.click();assert.equal((await workspace(page)).parentId,child.id);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'interacting with the mobile leaf does not overflow the page');
+      await input(page).fill('移动端收起后保留的叶子追问草稿。');
+      const mobileUi = await workspace(page), mobileAnswer = await answerContent();
+      const mobileTree = await page.locator('.tree-area').boundingBox(), mobileAnswerBounds = await answer.boundingBox();
+      assert(mobileTree.y + mobileTree.height <= mobileAnswerBounds.y + 2, 'mobile thinking path appears above the answer');
+      const mobileBounds = await chromeBounds(page);
+      await minimize.click();
+      await expect(page.locator('.tree-viewport')).toBeHidden();
+      await expect(expand).toHaveAttribute('aria-expanded', 'false');
+      await page.waitForTimeout(350);
+      await assertAnswerAndDraftUnchanged('mobile minimized thinking path', mobileUi, mobileAnswer);
+      assertChromeBoundsUnchanged(mobileBounds, await chromeBounds(page), 'mobile minimizing thinking path');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1), 'minimizing the mobile thinking path does not overflow the page');
+      await expand.click();
+      await expect(viewport).toBeVisible();
+      await expect(minimize).toHaveAttribute('aria-expanded', 'true');
+      await page.waitForTimeout(350);
+      await assertAnswerAndDraftUnchanged('mobile expanded thinking path', mobileUi, mobileAnswer);
+      assertChromeBoundsUnchanged(mobileBounds, await chromeBounds(page), 'mobile expanding thinking path');
+      const restoredTree = await page.locator('.tree-area').boundingBox(), restoredAnswer = await answer.boundingBox();
+      assert(restoredTree.y + restoredTree.height <= restoredAnswer.y + 2, 'expanded mobile thinking path stays above the answer');
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1), 'expanding the mobile thinking path does not overflow the page');
     });
 
     await run('单文件离线交互与草稿恢复',async()=>{
       const context=await browser.newContext({offline:true,viewport:{width:1440,height:1000}});
-      try{await openClassicWorkspace(context);const page=await context.newPage(),requests=[];page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});page.on('pageerror',e=>browserErrors.push(e.message));await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href);await page.locator('.graph-svg').waitFor();await page.getByRole('button',{name:'分支树',exact:true}).click();assert.equal(await graphNode(page,'w4').count(),1);await openSeed(page,'q2');await input(page).fill('离线文件中保存的草稿。');await page.reload();await input(page).waitFor();assert.equal(await input(page).inputValue(),'离线文件中保存的草稿。');assert.equal(requests.length,0,'no HTTP requests from self-contained HTML');}finally{await context.close();}
+      try{await openClassicWorkspace(context);const page=await context.newPage(),requests=[];page.on('request',r=>{if(/^https?:/.test(r.url()))requests.push(r.url());});page.on('pageerror',e=>browserErrors.push(e.message));await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href);await page.locator('.graph-svg').waitFor();await clickProjectSetting(page, '分支树');assert.equal(await graphNode(page,'w4').count(),1);await openSeed(page,'q2');await input(page).fill('离线文件中保存的草稿。');await page.reload();await input(page).waitFor();assert.equal(await input(page).inputValue(),'离线文件中保存的草稿。');assert.equal(requests.length,0,'no HTTP requests from self-contained HTML');}finally{await context.close();}
     });
 
     await run('移动端无横向溢出且输入不被遮挡',async page=>{
       await openSeed(page,'q2');await page.getByRole('button',{name:'从这里追问',exact:true}).click();await input(page).fill('移动端继续追问。');
-      for(const dock of ['右侧','底部']){await page.getByRole('button',{name:`聊天停靠${dock}`,exact:true}).click();await page.waitForTimeout(700);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal overflow');const b=await input(page).boundingBox();assert(b.y>=0&&b.y+b.height<=844,'input fits visible viewport');assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.tagName==='TEXTAREA',{x:b.x+b.width/2,y:b.y+b.height/2}),'input is not covered');assert.equal(await input(page).inputValue(),'移动端继续追问。');}
+      for(const dock of ['右侧','底部']){await clickProjectSetting(page, `聊天停靠${dock}`);await page.waitForTimeout(700);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'no horizontal overflow');const b=await input(page).boundingBox();assert(b.y>=0&&b.y+b.height<=844,'input fits visible viewport');assert(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.tagName==='TEXTAREA',{x:b.x+b.width/2,y:b.y+b.height/2}),'input is not covered');assert.equal(await input(page).inputValue(),'移动端继续追问。');}
       await screenshot(page,'preview-mobile.png');
     },{viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
 

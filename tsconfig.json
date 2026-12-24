@@ -25,6 +25,7 @@
     "canvas-library.ts",
     "Canvases.tsx",
     "LearningModules.tsx",
+    "Navigation.tsx",
     "App.tsx"
   ]
 }

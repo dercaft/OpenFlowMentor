@@ -1,0 +1,188 @@
+/*
+ * FlowMentor Design Tokens (oil-ui Graphite Study Notebook system)
+ * North star: a quiet graphite study desk. Only what you hand to the learning
+ * companion (selection, context, chat entry markers, primary send CTA) wears
+ * the warm highlighter accent. Structure stays neutral; knowledge stays calm teal.
+ * Every stylesheet reads semantic tokens here; dark/light themes swap values only.
+ */
+:root,
+.studio {
+  color-scheme: dark;
+
+  /* Neutral surface & ink ladder (low-chroma graphite) */
+  --bg: #0f1013;
+  --surface-1: #16181d;
+  --surface-2: #1c1f26;
+  --surface-3: #242832;
+  --hair: #272b35;
+  --hair-strong: #363b48;
+  --ink-4: #8b909d;
+  --ink-3: #9da2af;
+  --ink-2: #c8ccd6;
+  --ink-1: #f0f2f6;
+
+  /* Accent: study highlighter — reserved for chat, selection, context, primary CTA */
+  --accent: #e8cf58;
+  --accent-ink: #f3df84;
+  --accent-line: color-mix(in srgb, var(--accent) 40%, transparent);
+  --accent-wash: color-mix(in srgb, var(--accent) 13%, transparent);
+  --on-accent: #181404;
+
+  /* Work structure: neutral graphite silver */
+  --work: #b9beca;
+  --work-ink: #e4e7ee;
+  --work-line: #494e5c;
+  --work-wash: color-mix(in srgb, #b9beca 9%, transparent);
+
+  /* Knowledge: calm mineral teal */
+  --knowledge: #66bfa9;
+  --knowledge-ink: #9fdcce;
+  --knowledge-line: color-mix(in srgb, var(--knowledge) 42%, transparent);
+  --knowledge-wash: color-mix(in srgb, var(--knowledge) 12%, transparent);
+
+  /* Status */
+  --danger: #e2787b;
+  --danger-ink: #f4a8aa;
+  --danger-line: color-mix(in srgb, var(--danger) 46%, transparent);
+  --danger-wash: color-mix(in srgb, var(--danger) 12%, transparent);
+  --info: #85b0e3;
+  --info-ink: #b6d1f1;
+  --info-line: color-mix(in srgb, var(--info) 42%, transparent);
+  --info-wash: color-mix(in srgb, var(--info) 12%, transparent);
+
+  --shadow-color: #00000073;
+  --shadow-pop: 0 20px 50px -14px #000000b3, 0 0 0 1px var(--hair-strong);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --fs-meta: 12px;
+  --fs-ui: 13px;
+  --fs-body: 14.5px;
+  --fs-read: 15.5px;
+  --fs-title: 22px;
+
+  /* Shape & motion */
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* Compatibility aliases for shared components & learning modules */
+  --panel: var(--surface-1);
+  --raised: var(--surface-3);
+  --line: var(--hair);
+  --muted: var(--ink-3);
+  --amber: var(--work);
+  --mint: var(--knowledge);
+  --purple: var(--accent);
+
+  --theme-bg: var(--bg);
+  --theme-surface: var(--surface-1);
+  --theme-subtle: var(--surface-2);
+  --theme-hover: var(--surface-3);
+  --theme-border: var(--hair);
+  --theme-strong-border: var(--hair-strong);
+  --theme-text: var(--ink-1);
+  --theme-muted: var(--ink-3);
+  --theme-green: var(--knowledge-ink);
+  --theme-green-bg: var(--knowledge-wash);
+  --theme-violet: var(--accent-ink);
+  --theme-violet-bg: var(--accent-wash);
+  --theme-violet-border: var(--accent-line);
+  --theme-amber: var(--work-ink);
+  --theme-danger: var(--danger-ink);
+  --theme-danger-bg: var(--danger-wash);
+
+  /* Personal canvas tokens (dark) */
+  --canvas-graph-background: var(--surface-1);
+  --canvas-graph-grid: color-mix(in srgb, var(--hair-strong) 55%, transparent);
+  --canvas-selection: var(--accent);
+  --canvas-related-node: var(--knowledge);
+  --canvas-work-background: var(--surface-2);
+  --canvas-work-highlight: var(--surface-3);
+  --canvas-work-border: var(--work-line);
+  --canvas-work-bright: var(--work);
+  --canvas-work-wire: var(--work-line);
+  --canvas-work-text: var(--work-ink);
+  --canvas-concept-background: var(--knowledge-wash);
+  --canvas-concept-border: var(--knowledge-line);
+  --canvas-concept-text: var(--knowledge-ink);
+  --canvas-branch-background: var(--surface-2);
+  --canvas-branch-highlight: var(--surface-3);
+  --canvas-branch-border: var(--hair-strong);
+  --canvas-branch-text: var(--ink-1);
+  --canvas-knowledge-wire: var(--knowledge-line);
+  --canvas-knowledge-bright: var(--knowledge);
+}
+
+:root[data-theme="light"],
+.studio[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f3f2ee;
+  --surface-1: #ffffff;
+  --surface-2: #f8f7f4;
+  --surface-3: #eeece6;
+  --hair: #e6e4de;
+  --hair-strong: #d5d3cc;
+  --ink-4: #656975;
+  --ink-3: #595d69;
+  --ink-2: #3d414b;
+  --ink-1: #15171c;
+
+  /* Light mode highlighter: crisp warm gold fill + high-contrast amber-ochre ink */
+  --accent: #e5c126;
+  --accent-ink: #6e5500;
+  --accent-line: #cfa815;
+  --accent-wash: #fbf1c0;
+  --on-accent: #1c1600;
+
+  --work: #4c505c;
+  --work-ink: #22252d;
+  --work-line: #b4b9c4;
+  --work-wash: #eff1f5;
+
+  --knowledge: #197460;
+  --knowledge-ink: #125647;
+  --knowledge-line: #93c9bb;
+  --knowledge-wash: #e4f4ef;
+
+  --danger: #b5343b;
+  --danger-ink: #8e2329;
+  --danger-line: #e4aeb1;
+  --danger-wash: #fbeaea;
+  --info: #285796;
+  --info-ink: #1d4375;
+  --info-line: #b2c8e6;
+  --info-wash: #eaf1fb;
+
+  --shadow-color: #16181f1a;
+  --shadow-pop: 0 20px 44px -14px #16181f2e, 0 0 0 1px var(--hair-strong);
+  --focus-ring: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--accent-line);
+
+  /* Personal canvas tokens (light) */
+  --canvas-graph-background: var(--surface-2);
+  --canvas-graph-grid: #c2c6d0a6;
+  --canvas-selection: var(--accent-line);
+  --canvas-related-node: var(--knowledge);
+  --canvas-work-background: var(--surface-1);
+  --canvas-work-highlight: var(--work-wash);
+  --canvas-work-border: var(--work-line);
+  --canvas-work-bright: var(--work);
+  --canvas-work-wire: var(--work-line);
+  --canvas-work-text: var(--work-ink);
+  --canvas-concept-background: var(--knowledge-wash);
+  --canvas-concept-border: var(--knowledge-line);
+  --canvas-concept-text: var(--knowledge-ink);
+  --canvas-branch-background: var(--surface-1);
+  --canvas-branch-highlight: var(--surface-3);
+  --canvas-branch-border: var(--hair-strong);
+  --canvas-branch-text: var(--ink-1);
+  --canvas-knowledge-wire: var(--knowledge-line);
+  --canvas-knowledge-bright: var(--knowledge);
+}

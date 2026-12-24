@@ -56,155 +56,6 @@ function CanvasCreationOptions({ onBlank, onImport, creating, importing, error }
   );
 }
 
-function CanvasShortcut({ id, title, icon, active, open, blocked, onSelect, onToggle, onDismiss, onCopy, onDelete }: {
-  id: string;
-  title: string;
-  icon: string;
-  active: boolean;
-  open: boolean;
-  blocked: boolean;
-  onSelect: (id: string) => void;
-  onToggle: (id: string) => void;
-  onDismiss: () => void;
-  onCopy: (id: string) => void;
-  onDelete: (id: string) => void;
-}): React.ReactElement {
-  const row = React.useRef<HTMLDivElement>(null);
-  const trigger = React.useRef<HTMLButtonElement>(null);
-  const actions = React.useRef<HTMLDivElement>(null);
-  const actionsId = React.useId();
-
-  React.useLayoutEffect(() => {
-    const anchor = trigger.current;
-    const popup = actions.current;
-    if (!open || !anchor || !popup) return;
-    const menuBounds = () => {
-      const anchorBounds = anchor.getBoundingClientRect();
-      const listBounds = row.current?.closest(".canvas-sidebar-items")?.getBoundingClientRect();
-      if (listBounds && (anchorBounds.bottom < listBounds.top || anchorBounds.top >= listBounds.bottom)) {
-        onDismiss();
-        return;
-      }
-      popup.style.left = `${Math.max(5, Math.min(anchorBounds.right + 5, window.innerWidth - popup.offsetWidth - 5))}px`;
-      popup.style.top = `${Math.max(5, Math.min(anchorBounds.top, window.innerHeight - popup.offsetHeight - 5))}px`;
-    };
-    menuBounds();
-    popup.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
-    window.addEventListener("resize", menuBounds);
-    document.addEventListener("scroll", menuBounds, true);
-    return () => {
-      window.removeEventListener("resize", menuBounds);
-      document.removeEventListener("scroll", menuBounds, true);
-    };
-  }, [open, onDismiss]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const dismissOutside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !row.current?.contains(event.target)) onDismiss();
-    };
-    document.addEventListener("pointerdown", dismissOutside);
-    return () => document.removeEventListener("pointerdown", dismissOutside);
-  }, [open, onDismiss]);
-
-  function choose(action: () => void) {
-    trigger.current?.focus();
-    onDismiss();
-    action();
-  }
-
-  return (
-    <div className="canvas-sidebar-row" ref={row}
-      onBlur={(event) => {
-        if (open && !event.currentTarget.contains(event.relatedTarget)) onDismiss();
-      }}
-      onKeyDown={(event) => {
-        if (!open || event.key !== "Escape") return;
-        event.stopPropagation();
-        trigger.current?.focus();
-        onDismiss();
-      }}>
-      <div className="canvas-shortcut-line">
-        <button type="button" className="canvas-shortcut" aria-current={active ? "page" : undefined}
-          onClick={() => { onDismiss(); onSelect(id); }} title={title}>
-          <Glyph name={icon} size={16} />
-          <span>{title}</span>
-        </button>
-        <button type="button" className="canvas-more-button" ref={trigger} aria-label={`更多操作：${title}`}
-          aria-expanded={open} aria-controls={open ? actionsId : undefined} title="更多操作" onClick={() => onToggle(id)}>
-          <span aria-hidden="true">⋯</span>
-        </button>
-      </div>
-      {open && (
-        <div className="canvas-row-actions" id={actionsId} ref={actions} role="group" aria-label="画布操作">
-          <button type="button" disabled={blocked} onClick={() => choose(() => onCopy(id))}>Copy</button>
-          <button type="button" className="canvas-delete-action" disabled={blocked}
-            onClick={() => choose(() => onDelete(id))}>Delete</button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CanvasSidebar({
-  canvases, activeId, onSelect, onNew, onClose, creating, loading, error, onRetry,
-  onCopy, onDelete, blockedIds, demoDeleted, onRestoreDemo,
-}: {
-  canvases: WorkspaceCanvas[];
-  activeId: string | null;
-  onSelect: (id: string) => void;
-  onNew: () => void;
-  onClose: () => void;
-  creating?: boolean;
-  loading?: boolean;
-  error?: string;
-  onRetry?: () => void;
-  onCopy: (id: string) => void;
-  onDelete: (id: string) => void;
-  blockedIds?: ReadonlySet<string>;
-  demoDeleted?: boolean;
-  onRestoreDemo?: () => void;
-}): React.ReactElement {
-  const [openMore, setOpenMore] = React.useState<string>();
-  const dismissMore = React.useCallback(() => setOpenMore(undefined), []);
-  const toggleMore = (id: string) => setOpenMore((current) => current === id ? undefined : id);
-
-  return (
-    <aside className="canvas-sidebar" id="canvas-sidebar" aria-label="画布快捷栏">
-      <div className="canvas-sidebar-heading">
-        <h2><Glyph name="layers" size={16} /> 画布</h2>
-        <button type="button" className="icon-button" aria-label="收起画布快捷栏" title="收起快捷栏" onClick={onClose}>
-          <Glyph name="close" size={15} />
-        </button>
-      </div>
-      <nav className="canvas-sidebar-items" aria-label="切换画布">
-        {loading && <p className="canvas-list-status" role="status">正在加载画布…</p>}
-        {error && (
-          <div className="canvas-list-status" role="alert">
-            <p>{error}</p>
-            {onRetry && <button type="button" className="quiet-button" onClick={onRetry}>重试加载</button>}
-          </div>
-        )}
-        {canvases.map((canvas) => (
-          <CanvasShortcut key={canvas.id} id={canvas.id} title={canvas.title} icon={canvas.mindMap ? "tree" : "layers"}
-            active={canvas.id === activeId} open={openMore === canvas.id} blocked={!!blockedIds?.has(canvas.id)}
-            onSelect={onSelect} onToggle={toggleMore} onDismiss={dismissMore} onCopy={onCopy} onDelete={onDelete} />
-        ))}
-      </nav>
-      <div className="canvas-sidebar-footer">
-        <button type="button" className="canvas-new-button" disabled={creating} onClick={onNew}>
-          <Glyph name="plus" size={17} /> <span>{creating ? "正在新建…" : "新建无限画布"}</span>
-        </button>
-        {demoDeleted && onRestoreDemo && (
-          <button type="button" className="canvas-new-button" disabled={creating || loading} onClick={onRestoreDemo}>
-            <span>恢复示例画布</span>
-          </button>
-        )}
-      </div>
-    </aside>
-  );
-}
-
 function layoutWorkflowSequence(root: MindMapNode): CanvasMapItem[] {
   const items: CanvasMapItem[] = [];
   let lane = 1;
@@ -564,7 +415,8 @@ function CanvasChat({ turns, controls }: { turns: CanvasTurn[]; controls: Canvas
 }
 
 function InfiniteCanvas({
-  canvas, mode, workflowTopology, knowledgeTopology, onChange, onToggleSidebar, sidebarOpen,
+  canvas, mode, workflowTopology, knowledgeTopology, onChange,
+  showTranscript, setShowTranscript, showAnalysis, onCloseAnalysis,
   chatPending, mutationLocked, onRegenerate, regenerating, regenerateDisabled, regenerateError, onRevealTurn, onOpenSource,
   onSelectionChange, onStartChat,
 }: {
@@ -573,8 +425,10 @@ function InfiniteCanvas({
   workflowTopology: Topology;
   knowledgeTopology: Topology;
   onChange: (updates: CanvasUpdate) => void;
-  onToggleSidebar: () => void;
-  sidebarOpen: boolean;
+  showTranscript: boolean;
+  setShowTranscript: (show: boolean) => void;
+  showAnalysis: boolean;
+  onCloseAnalysis: () => void;
   chatPending?: boolean;
   mutationLocked?: boolean;
   onRegenerate?: () => void;
@@ -586,7 +440,6 @@ function InfiniteCanvas({
   onSelectionChange: (anchorRefs: string[]) => void;
   onStartChat: () => void;
 }): React.ReactElement {
-  const [showTranscript, setShowTranscript] = React.useState(false);
   const topology = mode === "workflow" ? workflowTopology : knowledgeTopology;
   const modeField = mode === "workflow" ? "workflow" : "knowledgeMap";
   const mapField = showTranscript ? "mindMap" : modeField;
@@ -636,7 +489,6 @@ function InfiniteCanvas({
   const [openMarkerRef, setOpenMarkerRef] = React.useState<string | null>(null);
   const [templateFocus, setTemplateFocus] = React.useState<Anchor | null>(null);
   const chatHoverTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [showAnalysis, setShowAnalysis] = React.useState(false);
   const templateNodes = React.useMemo(() => {
     const workflowPaths = demoTemplatePaths(canvas, "workflow");
     const knowledgePaths = demoTemplatePaths(canvas, "knowledge");
@@ -789,7 +641,6 @@ function InfiniteCanvas({
     if (reference) addAnchorToContext(reference);
   }
 
-  React.useLayoutEffect(() => setShowTranscript(false), [mode, topology]);
   React.useLayoutEffect(() => {
     endChatHover();
     fitMode.current = "initial";
@@ -1007,26 +858,6 @@ function InfiniteCanvas({
     <section className="infinite-canvas" aria-label="无限画布" data-canvas-mode={mode}
       data-canvas-view={viewKind} data-canvas-topology={activeTopology}
       data-workflow-graph={workflowGraph && !showTemplate ? "horizontal" : undefined} aria-busy={!!regenerating}>
-      <div className="canvas-header">
-        <button type="button" className="canvas-header-toggle canvas-action" aria-label="切换画布快捷栏"
-          aria-controls="canvas-sidebar" aria-expanded={sidebarOpen} onClick={onToggleSidebar}>
-          <Glyph name="layers" size={17} />
-        </button>
-        <CanvasTitle title={canvas.title} onRename={(title) => onChange({ title })} locked={mapLocked} />
-        <button type="button" className="canvas-action" aria-pressed={showTranscript} onClick={() => setShowTranscript((open) => !open)}>
-          会话导图
-        </button>
-        <button type="button" className="canvas-action canvas-regenerate"
-          disabled={!onRegenerate || !hasMaterial || mapLocked || regenerateDisabled}
-          aria-label="重新生成工作流和知识图谱"
-          title={hasMaterial ? "重新生成工作流和知识图谱" : "添加导图或对话后可重新生成"}
-          onClick={buildViews}>
-          <Glyph name="reset" size={15} />
-        </button>
-        <button type="button" className="canvas-action" aria-pressed={showAnalysis} onClick={() => setShowAnalysis((open) => !open)}>
-          <Glyph name="source" size={15} /> 分析结果
-        </button>
-      </div>
       {regenerating && root && <p className="canvas-view-status" role="status">正在重新生成工作流和知识图谱…</p>}
       {regenerateError && <p className="canvas-view-status canvas-view-error" role="alert">{regenerateError}</p>}
       <div className="canvas-map-pane">
@@ -1193,7 +1024,7 @@ function InfiniteCanvas({
         {showAnalysis && (
           <section className="canvas-analysis-card" aria-label="对话分析结果">
             <div><h2>对话分析结果</h2>
-              <button type="button" className="icon-button" aria-label="收起分析结果" onClick={() => setShowAnalysis(false)}>
+              <button type="button" className="icon-button" aria-label="收起分析结果" onClick={onCloseAnalysis}>
                 <Glyph name="close" size={15} />
               </button>
             </div>
